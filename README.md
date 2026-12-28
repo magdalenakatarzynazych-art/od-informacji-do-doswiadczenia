@@ -66,9 +66,15 @@ Obie realizacje przygotowano w środowisku Spatial.io w ramach projektu CAPHE i 
 
 ## Przedmiot i prowadzące
 
-**Uniwersytet Jagielloński — Wydział Zarządzania i Komunikacji Społecznej**  
+**Uniwersytet Jagielloński, Wydział Zarządzania i Komunikacji Społecznej**  
 Kierunek: **Zarządzanie informacją**  
 Przedmiot: **Projektowanie i diagnozowanie doświadczania informacyjnego**  
 Prowadzące: **Monika Krakowska i Magdalena Zych**
 
 **Materiały odniesienia:** [Sylabus przedmiotu](https://sylabus.uj.edu.pl/pl/document/eac260af-97e9-4fef-a139-28260abf0113.pdf) · [CAPHE](https://www.caphe.space/)
+
+## Prawa autorskie i zasady wykorzystania
+
+Projekt jest udostępniany publicznie w celach demonstracyjnych, informacyjnych i dydaktycznych. Publiczna dostępność repozytorium nie oznacza udzielenia otwartej licencji na zawarte w nim materiały.
+
+Kod, autorskie treści, fotografie oraz dokumentacja projektowa podlegają ochronie prawnoautorskiej. Ich dalsze rozpowszechnianie, modyfikowanie i wykorzystywanie wymaga zgody odpowiednich podmiotów uprawnionych, z uwzględnieniem obowiązujących przepisów, licencji materiałów zewnętrznych oraz warunków korzystania z platformy GitHub.
