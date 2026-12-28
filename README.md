@@ -57,12 +57,17 @@ Stroną startową jest plik **`index.html`**. Projekt może być udostępniany p
 Niektóre biblioteki i modele 3D mogą być pobierane z zewnętrznych źródeł; do poprawnego działania wszystkich funkcji potrzebne może być połączenie z internetem. Korzystanie z WebXR wymaga zgodnego urządzenia i bezpiecznego kontekstu HTTPS.
 
 ## Dokumentacja wybranych doświadczeń XR
-
+### Dantean Echoes
 Integralnym rozszerzeniem aplikacji są podstrony prezentujące wybrane realizacje projektowe:
 - [Dantean Echoes — Lizbona, 2025](https://magdalenakatarzynazych-art.github.io/od-informacji-do-doswiadczenia/dantean-echoes/lizbona.html)
 - [Dantean Echoes — Kraków, 2026](https://magdalenakatarzynazych-art.github.io/od-informacji-do-doswiadczenia/dantean-echoes/krakow.html)
 
 Obie realizacje przygotowano w środowisku Spatial.io w ramach projektu CAPHE i wydarzeń Transcultural Storytelling. Podstrony mają charakter demonstracyjny i dokumentacyjny. Zawierają podstawowe informacje o realizacjach, kontekście ich powstania, zastosowanej technologii oraz galerie zdjęć. W przyszłości mogą zostać uzupełnione o materiały wideo. Są to statyczne strony internetowe, dostępne niezależnie od środowiska WebXR i niewymagające korzystania z gogli VR.
+
+### Information Recomposition
+
+Autorski świat i studium przypadku badania doświadczenia informacyjnego w ramach projektu [IMPULSE](https://euimpulse.eu/) (WP1 / Task 1.1). Przykład adaptacji procedury badawczej do ograniczeń technicznych, czasowych, budżetowych i organizacyjnych, z wykorzystaniem technologii VR, obserwacji i ankiety. Scenariusz, realizacja świata i przeprowadzenie badania: Monika Krakowska i Magdalena Zych (UJ).
+- [Information Recomposition : opis przypadku w warunkach ograniczeń](https://magdalenakatarzynazych-art.github.io/od-informacji-do-doswiadczenia/impulse/information-recomposition.html)
 
 ## Przedmiot i prowadzące
 
