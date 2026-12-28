@@ -250,6 +250,7 @@
   <p>Poza główną ścieżką znajdziesz sześć niewielkich wysp praktyki z ciepłymi, miedzianymi konstelacjami i drewnianymi podestami. Pokazują przykłady projektowania oraz badań XR: dwie powiązane odsłony <em>Dantean Echoes: Polish Reflections</em> w ramach Transcultural Storytelling (CAPHE, Lizbona i Kraków), Artivive, AR Hunt w CAPHE we współpracy z Narratologies, Information Recomposition w IMPULSE i miejsce na kolejny projekt VR. Podejdź do wyspy i naciśnij E / ✕ albo wybierz jej etykietę w izometrii, aby zobaczyć kartę ze zdjęciem i odnośnikiem.</p>
   <div class="drawer-item dantean-links"><h4>Dantean Echoes: Polish Reflections</h4><p>Scenariusz i realizacja: Monika Krakowska i Magdalena Zych (UJ). Dwie odsłony doświadczenia w Spatial.io.</p><p><a class="syllabus-link" href="dantean-echoes/lizbona.html">Lizbona 2025 — przedsionek i trzy światy ↗</a><br><a class="syllabus-link" href="dantean-echoes/krakow.html">Kraków 2026 — nowa Anabaza ↗</a></p></div>
   <div class="drawer-item dantean-links"><h4>IMPULSE — Information Recomposition</h4><p>Autorski świat i badanie w Pracowni VR WZiKS UJ. Przykład adaptacji procedury do ograniczeń technicznych i projektowych.</p><p><a class="syllabus-link" href="impulse/information-recomposition.html">Information Recomposition — studium przypadku badawczego ↗</a></p></div>
+  <div class="drawer-item dantean-links"><h4>AR Hunt — CAPHE × Narratologies</h4><p>Badania doświadczeń użytkowników w terenowych realizacjach AR. Wkład badawczy UJ i technologia Narratologies.</p><p><a class="syllabus-link" href="ar-hunt/index.html">AR Hunt — studium przypadku badawczego ↗</a></p></div>
   <p><em>Pozostałe przykłady XR w praktyce będą stopniowo uzupełniane.</em></p>
   <h3>Pomyśl o tym spacerze</h3>
   <p>Jak można byłoby zbadać Twoje własne doświadczenie podczas odkrywania tej polany? Wybierz jeden aspekt, sformułuj pytanie badawcze i rozważ, jakie dane pozwoliłyby na nie odpowiedzieć.</p>
@@ -274,9 +275,10 @@
   <button type="button" id="practice-related" hidden></button>
   <div id="practice-controls" class="practice-link-missing" hidden>Kontroler: prawy analog — przewijanie · L1 — powiązany przykład · R1 — link (jeśli dostępny) · ○ — zamknij.</div>
 </aside>
-<div class="fallback" id="aframe-fallback"><h2>Nie udało się uruchomić sceny A-Frame</h2><p>Sprawdź połączenie z Internetem i ponownie wczytaj stronę. Biblioteka A-Frame 1.8.0 jest pobierana z aframe.io.</p><p>Dokumentacja projektu Dantean Echoes jest dostępna także bez sceny 3D: <a href="dantean-echoes/lizbona.html">Lizbona 2025</a> · <a href="dantean-echoes/krakow.html">Kraków 2026</a>.</p><p>Studium przypadku IMPULSE: <a href="impulse/information-recomposition.html">Information Recomposition</a>.</p></div>
+<div class="fallback" id="aframe-fallback"><h2>Nie udało się uruchomić sceny A-Frame</h2><p>Sprawdź połączenie z Internetem i ponownie wczytaj stronę. Biblioteka A-Frame 1.8.0 jest pobierana z aframe.io.</p><p>Dokumentacja projektu Dantean Echoes jest dostępna także bez sceny 3D: <a href="dantean-echoes/lizbona.html">Lizbona 2025</a> · <a href="dantean-echoes/krakow.html">Kraków 2026</a>.</p><p>Studium przypadku IMPULSE: <a href="impulse/information-recomposition.html">Information Recomposition</a>.</p><p>Studium przypadku CAPHE: <a href="ar-hunt/index.html">AR Hunt — Narratologies</a>.</p></div>
 
 <script src="assets/impulse/panel-preview.js"></script>
+<script src="assets/ar-hunt/panel-preview.js"></script>
 <script>
 'use strict';
 /* ================================================================
@@ -465,13 +467,13 @@ const XR_EXAMPLES = [
   {id:'caphe-arhunt',kind:'example',text:'AR HUNT',color:'#a56c3d',pos:[21.2,2.52,-77.6],particles:1550,width:2.90,height:.88,
     panelTitle:'XR W PRAKTYCE / CAPHE · AR HUNT',panelLines:[
       'AR HUNT Z NARRATOLOGIES',
-      'Przykład eksploracji i zadań w AR',
-      'w ramach projektu CAPHE.'
-    ],panelMeta:'CAPHE · AR HUNT · NARRATOLOGIES',
+      'Terenowa eksploracja w AR.',
+      'Badanie doświadczeń użytkowników.'
+    ],panelMeta:'CAPHE · NARRATOLOGIES · 2024–2025',
     cardTitle:'AR Hunt — CAPHE × Narratologies',
-    cardDescription:'Przykład działań AR Hunt realizowanych w ramach CAPHE we współpracy z Narratologies. Szczegóły mechaniki, lokalizacji i przebiegu zostaną dodane wraz z materiałem źródłowym.',
-    question:'Jak wskazówki i zadania AR mogą organizować eksplorację przestrzeni oraz dostęp do informacji?',
-    image:'', imageAlt:'', url:''},
+    cardDescription:'Przypadek obejmuje cztery realizacje AR Hunt w ramach projektu CAPHE (2024–2025), łączące eksplorację przestrzeni fizycznej z odkrywaniem treści cyfrowych. Zespół UJ odpowiadał za badania doświadczeń użytkowników, a Narratologies za rozwiązania technologiczne. W badaniach wykorzystano ankiety i mapowanie kognitywne.',
+    question:'Jak badać doświadczenia informacyjne użytkowników podczas terenowej eksploracji łączącej rzeczywiste otoczenie z warstwą AR?',
+    image:'assets/ar-hunt/ar-hunt-cover.webp', imageAlt:'Mapa AR Hunt we Florencji i marker wizualny na kolorowym elemencie placu zabaw', url:'ar-hunt/index.html'},
   {id:'impulse-vrlab',kind:'example',text:'IMPULSE',color:'#945c53',pos:[-19.8,2.52,-94.5],particles:1700,width:3.10,height:.88,
     panelTitle:'XR W PRAKTYCE / VR LAB · IMPULSE',panelLines:[
       'INFORMATION RECOMPOSITION',
@@ -586,14 +588,14 @@ function panelApproach(item){
   return [item.pos[0]<0?.86:-.86,.50];
 }
 // Podglądy Lizbony i Krakowa: gotowe piksele RGB w bloku xr-embedded-previews.
-// Podgląd IMPULSE: gotowe piksele RGB w assets/impulse/panel-preview.js.
+// Podglądy IMPULSE i AR Hunt: gotowe piksele RGB we własnych plikach panel-preview.js.
 // Wszystkie są dostępne przed utworzeniem tekstury, bez asynchronicznego dekodowania obrazu.
 let embeddedPreviewData=null;
 function getEmbeddedPanelPreview(item){
   if(embeddedPreviewData===null){
     embeddedPreviewData=JSON.parse(document.getElementById('xr-embedded-previews')?.textContent||'{}');
   }
-  const preview=embeddedPreviewData[item.id]||(item.id==='impulse-vrlab'?window.IMPULSE_PANEL_PREVIEW:null);
+  const preview=embeddedPreviewData[item.id]||(item.id==='impulse-vrlab'?window.IMPULSE_PANEL_PREVIEW:item.id==='caphe-arhunt'?window.AR_HUNT_PANEL_PREVIEW:null);
   if(!preview||preview.path!==item.image)return null;
   const bytes=atob(preview.rgb),w=preview.width,h=preview.height;
   if(bytes.length!==w*h*3)throw new Error('Nieprawidłowe dane miniatury '+item.id);
@@ -2541,7 +2543,7 @@ function openZoneDetail(found){
   }
   const link=document.getElementById('practice-link');
   const url=typeof found.url==='string'?found.url.trim():'';
-  const localProject=/^dantean-echoes\/(lizbona|krakow)\.html$/.test(url)||url==='impulse/information-recomposition.html';
+  const localProject=/^dantean-echoes\/(lizbona|krakow)\.html$/.test(url)||url==='impulse/information-recomposition.html'||url==='ar-hunt/index.html';
   const permitted=localProject||/^https:\/\/[^\s]+$/i.test(url);
   link.textContent=localProject?'Zobacz dokumentację projektu →':'Otwórz źródło ze szczegółami ↗';
   link.target=localProject?'_self':'_blank';
