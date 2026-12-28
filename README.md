@@ -2,7 +2,7 @@
 
 ### Interaktywna prezentacja przedmiotu „Projektowanie i diagnozowanie doświadczania informacyjnego”
 
-> **Status: Work in Progress (WIP) — prototyp rozwijany.**
+> **Status: Work in Progress (WIP): prototyp rozwijany.**
 > Aplikacja jest udostępniana w celach demonstracyjnych i dydaktycznych. Jej treść, wygląd i funkcjonalności mogą się zmieniać.
 
 ## O projekcie
