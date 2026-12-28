@@ -62,7 +62,7 @@ Integralnym rozszerzeniem aplikacji są podstrony prezentujące wybrane realizac
 - [Dantean Echoes — Lizbona, 2025](https://magdalenakatarzynazych-art.github.io/od-informacji-do-doswiadczenia/dantean-echoes/lizbona.html)
 - [Dantean Echoes — Kraków, 2026](https://magdalenakatarzynazych-art.github.io/od-informacji-do-doswiadczenia/dantean-echoes/krakow.html)
 
-Obie realizacje przygotowano w środowisku Spatial.io w ramach projektu CAPHE i wydarzeń Transcultural Storytelling. Podstrony mają charakter demonstracyjny i dokumentacyjny. Zawierają podstawowe informacje o realizacjach, kontekście ich powstania, zastosowanej technologii oraz galerie zdjęć. W przyszłości mogą zostać uzupełnione o materiały wideo. Są to statyczne strony internetowe, dostępne niezależnie od środowiska WebXR i niewymagające korzystania z gogli VR.
+Obie realizacje przygotowano w środowisku Spatial.io w ramach projektu [CAPHE](https://www.caphe.space/) i wydarzeń Transcultural Storytelling. Podstrony mają charakter demonstracyjny i dokumentacyjny. Zawierają podstawowe informacje o realizacjach, kontekście ich powstania, zastosowanej technologii oraz galerie zdjęć. W przyszłości mogą zostać uzupełnione o materiały wideo. Są to statyczne strony internetowe, dostępne niezależnie od środowiska WebXR i niewymagające korzystania z gogli VR.
 
 ### Information Recomposition
 
