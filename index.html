@@ -1,0 +1,2450 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#dce8e3">
+<title>Od informacji do doświadczenia — Projektowanie i diagnozowanie doświadczania informacyjnego</title>
+<meta name="description" content="Interaktywna polana XR: projektowanie scenariusza i prototypu oraz planowanie diagnozy wybranego aspektu doświadczania informacyjnego.">
+<!-- Jedyna zewnętrzna zależność. Do uruchomienia wymagany dostęp do Internetu. -->
+<script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+<style>
+  :root {color-scheme:light;--ink:#173544;--muted:#5d7480;--navy:#eef4f0;--cyan:#245f67;--violet:#655a91;--peach:#855e47;}
+  *{box-sizing:border-box}
+  html,body{margin:0;width:100%;height:100%;background:#dce8e3;overflow:hidden}
+  body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;}
+  #hud{pointer-events:none;position:fixed;inset:0;z-index:10;display:block}
+  #hud:before{content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(90deg,rgba(244,248,246,.84),transparent 40%),linear-gradient(0deg,rgba(241,246,244,.74),transparent 28%);opacity:.95}
+  .identity{position:absolute;top:clamp(20px,4.1vw,56px);left:clamp(20px,5.1vw,70px);max-width:440px}
+  .eyebrow{font-size:10px;letter-spacing:.30em;text-transform:uppercase;font-weight:700;color:#52717d}
+  .identity h1{color:var(--ink);font-weight:450;font-size:clamp(25px,3.1vw,44px);letter-spacing:-.062em;line-height:1.09;margin:16px 0 12px}
+  .identity h1 em{color:#486c78;font-style:normal}
+  .identity p{color:#526672;font-size:clamp(12px,1.06vw,14px);line-height:1.72;max-width:390px;margin:0}
+  .micro-rule{width:42px;height:1px;background:#7c98a1;opacity:.85;margin-top:23px}
+  .hud-actions{pointer-events:auto;position:absolute;top:clamp(18px,4.1vw,55px);right:clamp(16px,4.7vw,64px);display:flex;gap:10px}
+  button{font:inherit;cursor:pointer}
+  .hud-btn{border:1px solid rgba(103,132,141,.30);border-radius:100px;padding:11px 16px;color:#173544;background:rgba(255,255,255,.72);backdrop-filter:blur(16px);font-size:12px;letter-spacing:.025em;transition:background .2s,border-color .2s}
+  .hud-btn:hover,.hud-btn:focus-visible{background:rgba(247,251,249,.94);border-color:#6f8791;outline:none}
+  .hud-btn.secondary{color:#445b66;background:rgba(241,246,244,.64)}
+  .footer{position:absolute;bottom:clamp(20px,3.2vw,44px);left:clamp(20px,5.1vw,70px);right:clamp(20px,5.1vw,70px);display:flex;align-items:end;justify-content:space-between;gap:20px}
+  .help{font-size:11px;line-height:1.85;color:#536b76}
+  .help strong{color:#163340;font-weight:700}
+  .progress{display:flex;align-items:center;gap:13px;color:#5f7581;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+  .progress .step{display:flex;gap:7px;align-items:center}
+  .step i{width:6px;height:6px;border:1px solid currentColor;border-radius:100%;opacity:.9;display:block}
+  .step.complete{color:#275963}.step.complete i{background:currentColor;box-shadow:0 0 8px rgba(39,89,99,.28)}
+  .toast{position:absolute;top:76%;left:50%;transform:translate(-50%,-50%);padding:9px 15px;font-size:11px;white-space:nowrap;letter-spacing:.12em;text-transform:uppercase;border:1px solid rgba(100,129,138,.30);border-radius:30px;color:#173544;background:rgba(250,252,251,.72);backdrop-filter:blur(10px);opacity:0;transition:opacity .45s}
+  .toast.visible{opacity:1}
+  .joystick{position:absolute;right:20px;bottom:83px;width:136px;height:136px;display:none;pointer-events:auto;touch-action:none}
+  .joystick button{position:absolute;height:43px;width:43px;background:rgba(255,255,255,.72);border:1px solid rgba(103,132,141,.34);color:#173544;border-radius:12px;font-size:20px;touch-action:none}
+  .joystick button:active{background:rgba(240,245,243,.98)}
+  .joystick [data-direction="forward"]{left:46px;top:0}
+  .joystick [data-direction="left"]{left:0;top:46px}
+  .joystick [data-direction="right"]{right:0;top:46px}
+  .joystick [data-direction="backward"]{left:46px;bottom:0}
+  .a-enter-vr{z-index:21!important;right:23px!important;bottom:20px!important}
+  .drawer-backdrop{position:fixed;inset:0;background:rgba(115,132,139,.23);backdrop-filter:blur(3px);z-index:30;opacity:0;pointer-events:none;transition:opacity .25s}
+  .drawer-backdrop.open{opacity:1;pointer-events:auto}
+  #drawer{position:fixed;top:0;right:0;bottom:0;z-index:31;width:min(500px,95vw);overflow:auto;overscroll-behavior:contain;background:linear-gradient(155deg,#f6faf8,#eef4f0 55%,#e8efea);border-left:1px solid #bccbc5;box-shadow:-12px 0 45px #7384903b;transform:translateX(103%);transition:transform .28s cubic-bezier(.2,.7,.2,1);padding:34px clamp(23px,4vw,46px) 50px;color:var(--ink)}
+  #drawer.open{transform:translateX(0)}
+  .drawer-close{float:right;background:#f7fbf9;border:1px solid #a6b7b2;border-radius:50%;height:34px;width:34px;color:#32515d;font-size:20px}
+  .drawer-overline{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#6a8390;margin-top:10px}
+  #drawer h2{font-size:29px;line-height:1.15;font-weight:500;letter-spacing:-.045em;margin:15px 0}
+  #drawer p{font-size:13px;line-height:1.7;color:#526672}
+  #drawer h3{font-weight:700;font-size:14px;color:#173544;margin:26px 0 8px}
+  #drawer .quickfacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:24px 0}
+  .quickfacts div{border:1px solid #c6d4cf;background:#ffffffc4;border-radius:10px;padding:13px 10px;text-align:center}
+  .quickfacts b{font-size:24px;font-weight:600;display:block}.quickfacts small{color:#6a818d;font-size:10px}
+  .discline{height:6px;display:flex;border-radius:6px;overflow:hidden;margin:12px 0 8px}.discline span:first-child{width:87%;background:#245f67}.discline span:last-child{width:13%;background:#655a91}
+  .discipline{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#526672}
+  .drawer-item{border-top:1px solid #d7e0dc;padding:13px 0}
+  .drawer-item h4{font-size:13px;margin:2px 0 4px;font-weight:650}.drawer-item p{margin:0;font-size:12px}
+  .note{margin-top:24px;padding:16px;border-left:2px solid #6f8a93;background:#f5faf8;color:#35515b!important}
+  .syllabus-link{display:inline-flex;align-items:center;color:#245f67;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:4px 0}.syllabus-link:hover{color:#143f48}
+
+  /* Czytelna obsługa kontrolera i opcjonalny opis skupiska na ekranie. */
+  [hidden]{display:none!important}
+  .gamepad-indicator{position:absolute;left:clamp(20px,5.1vw,70px);bottom:clamp(101px,8vw,112px);max-width:min(420px,78vw);padding:9px 13px;border:1px solid rgba(97,127,139,.28);border-radius:12px;color:#23424e;background:rgba(250,253,251,.86);backdrop-filter:blur(12px);font-size:11px;line-height:1.5;box-shadow:0 4px 18px #244a4811}
+  .gamepad-indicator strong{font-weight:700}
+  .gamepad-indicator .signal{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4d8c79;margin-right:8px;box-shadow:0 0 0 3px #4d8c7924}
+  #zone-detail{position:fixed;z-index:29;top:50%;right:clamp(14px,5vw,70px);transform:translateY(-50%);width:min(440px,calc(100vw - 28px));max-height:85vh;overflow:auto;padding:30px 30px 27px;background:rgba(250,253,250,.97);border:1px solid #adbfba;border-radius:18px;box-shadow:0 20px 80px #2446414a;color:#1a3742;backdrop-filter:blur(16px);pointer-events:auto}
+  #zone-detail .zone-kicker{font-size:10px;letter-spacing:.19em;text-transform:uppercase;color:#57737b;margin-bottom:11px;padding-right:38px}
+  #zone-detail h2{font-size:28px;font-weight:600;line-height:1.12;margin:0 0 11px;letter-spacing:-.04em}
+  #zone-detail h3{font-size:13px;letter-spacing:.04em;color:#56717b;margin:0 0 16px}
+  #zone-detail p{font-size:15px;line-height:1.7;margin:6px 0;color:#304b55}
+  #zone-detail .zone-meta{margin:20px 0 0;padding-top:15px;border-top:1px solid #d7e1dc;font-size:11px;letter-spacing:.055em;color:#577078}
+  #zone-detail .zone-close{position:absolute;right:16px;top:15px;display:grid;place-items:center;width:34px;height:34px;background:#f1f6f3;border:1px solid #c9d6d0;border-radius:50%;font-size:21px;color:#31515d}
+  #zone-detail .zone-close:hover{background:#e6efeb}
+  #zone-detail .zone-extra{margin-top:17px;padding:13px 15px;border-radius:12px;background:#edf4f0;border-left:3px solid #6f8a93;color:#34535c;font-size:13px;line-height:1.55}
+  /* XR W PRAKTYCE — osobne karty przykładów; zdjęcia i URL-e są opcjonalne. */
+  #zone-detail.example-mode{border-color:#b78a70;background:rgba(253,251,246,.98);max-height:88vh}
+  #zone-detail.example-mode h2{font-size:25px}
+  #zone-detail.example-mode #zone-detail-lines p{font-size:13px;line-height:1.55}
+  #zone-detail.example-mode .zone-kicker{color:#946149}
+  #zone-detail.example-mode .zone-meta{color:#815b48}
+  .practice-media{margin:9px 0 13px;width:100%;aspect-ratio:2 / 1;border-radius:13px;overflow:hidden;background:linear-gradient(145deg,#e4ddd2,#e9efe9);border:1px solid #d5d9d3;position:relative}
+  .practice-media img{width:100%;height:100%;object-fit:cover;display:block}
+  .practice-media img[hidden]{display:none}
+  .practice-placeholder{height:100%;padding:20px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;color:#6b6e67;font-size:12px;line-height:1.5}
+  .practice-placeholder:before{content:'▧';color:#b48e71;font-size:36px;font-weight:300}
+  .practice-placeholder strong{font-size:13px;color:#5c6861}
+  #practice-note{padding:14px 15px;background:#f4efe7;border-left:3px solid #af7751;border-radius:10px;font-size:13px;line-height:1.58;color:#4f5654;margin-top:12px}
+  #practice-note strong{display:block;color:#80523b;font-size:10px;letter-spacing:.13em;text-transform:uppercase;margin-bottom:5px}
+  .practice-link{display:inline-flex;align-items:center;gap:7px;margin-top:17px;padding:11px 14px;border:1px solid #ac7652;border-radius:11px;background:#835640;color:#fff;text-decoration:none;font-size:13px;font-weight:650}
+  .practice-link:hover,.practice-link:focus-visible{background:#68412e;outline:2px solid #ae806f55}
+  .practice-link-missing{margin-top:15px;color:#77827c;font-size:12px;font-style:italic}
+  #practice-related{margin-top:16px;border:0;border-top:1px solid #ded9d1;padding:13px 0 0;background:none;color:#82583f;text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;text-align:left}
+  #practice-related[hidden],#practice-link[hidden],#practice-link-missing[hidden],#practice-card[hidden]{display:none!important}
+  .map-label.practice{background:rgba(255,245,233,.96);border-color:#bb8f70}
+  .map-label.practice strong{color:#7a4c34}
+  .map-label.practice small{display:block;color:#95674e;font-size:9px}
+  .map-label.practice.nearby{background:#fff0d9;border-color:#a6613c}
+  @media(max-width:720px){.map-label.practice{min-width:72px}.map-label.practice small{display:none}}
+
+  @media(max-width:1120px){.progress{display:none}}
+  @media(max-width:680px){.gamepad-indicator{bottom:145px;left:20px;font-size:10px}.gamepad-indicator .control-map{display:none}#zone-detail{right:14px;padding:25px 22px}}
+
+  /* Widok ogólny: ta sama polana oglądana z góry pod kątem izometrycznym. */
+  #map-overlay{pointer-events:none;position:fixed;inset:0;z-index:15;opacity:0;transition:opacity .42s ease;color:#23444d}
+  #map-overlay.show{opacity:1}
+  .map-heading{position:absolute;left:clamp(20px,5.1vw,70px);top:clamp(20px,4.1vw,56px);max-width:290px;pointer-events:none}
+  .map-eyebrow{font-size:10px;font-weight:750;letter-spacing:.23em;text-transform:uppercase;color:#627984}
+  .map-heading h2{font-size:clamp(25px,2.6vw,38px);font-weight:550;letter-spacing:-.05em;line-height:1.04;margin:10px 0}
+  .map-heading p{font-size:12px;line-height:1.55;color:#5a737c;max-width:285px;margin:0}
+  .map-label{position:absolute;display:flex;flex-direction:column;align-items:center;gap:3px;transform:translate(-50%,-50%);white-space:nowrap;min-width:94px;padding:7px 10px 8px;border:1px solid rgba(95,124,132,.35);border-radius:11px;background:rgba(251,253,249,.93);box-shadow:0 3px 14px rgba(37,71,77,.14);backdrop-filter:blur(8px);text-align:center;will-change:top,left;pointer-events:auto;cursor:pointer;font:inherit;transition:border-color .15s,background .15s}
+  .map-label:after{content:"";position:absolute;top:100%;left:calc(50% - 1px);width:2px;height:9px;background:rgba(55,94,104,.58)}
+  .map-label small{font-size:9px;font-weight:600;letter-spacing:.07em;color:#6b8086}
+  .map-label strong{font-size:12px;font-weight:750;letter-spacing:.015em;color:#20454f}
+  .map-label[data-id="project"]{background:#e5efeb;border-color:#78989c}.map-label:hover,.map-label:focus-visible{background:#f6faf3;border-color:#305f67;outline:2px solid #305f6744}.map-label.secondary{min-width:72px;padding:4px 7px;background:rgba(252,253,250,.84)}.map-label.secondary small{display:none}.map-label.secondary strong{font-size:10px;font-weight:650}.map-label.nearby{border-color:#b86c3b;background:#fff8ee}
+  #map-marker{position:absolute;z-index:2;display:flex;align-items:center;gap:7px;transform:translate(-50%,-50%);padding:4px 9px 4px 5px;border:2px solid #b76637;border-radius:20px;background:#fff9ed;box-shadow:0 2px 17px rgba(138,69,39,.32);font-size:12px;font-weight:800;white-space:nowrap;color:#75421e}
+  .map-arrow-wrap{display:grid;place-items:center;flex:none;width:24px;height:24px;background:#b76637;border-radius:50%}
+  #map-direction{width:13px;height:16px;background:#fff;clip-path:polygon(50% 0%,100% 100%,50% 76%,0% 100%);transform-origin:center center}
+  .map-footnote{position:absolute;left:clamp(20px,5.1vw,70px);bottom:clamp(22px,3.2vw,45px);max-width:300px;border:1px solid rgba(109,138,143,.25);background:rgba(249,252,248,.87);border-radius:12px;padding:9px 12px;color:#526c73;font-size:11px;line-height:1.5}
+  body.map-active .identity,body.map-active .footer{opacity:0!important;pointer-events:none!important}body.map-active #gamepad-indicator{opacity:0!important;pointer-events:none!important}body.map-active .joystick{z-index:18;opacity:1!important;pointer-events:auto!important}
+  .identity,.footer,#gamepad-indicator{transition:opacity .35s ease}
+  body.map-active #reset-view{display:inline-flex!important}
+  body.map-active .a-enter-vr{display:none!important}
+  @media(max-width:720px){.map-heading{top:18px;left:18px;max-width:220px}.map-heading h2{font-size:26px}.map-heading p{font-size:11px}.map-label{min-width:72px;padding:5px 7px}.map-label strong{font-size:10px}.map-label small{font-size:8px}.map-footnote{max-width:185px;bottom:15px;left:16px;font-size:10px}#map-marker{font-size:10px}}
+  @media(max-height:600px){.map-heading p,.map-footnote{display:none}}
+
+  /* Aktywna izometria: kamera i lokalizacja użytkownika są sterowane także z tego widoku. */
+  .map-label[hidden],.map-current[hidden],#map-marker[hidden]{display:none!important}
+  #map-marker{pointer-events:none;z-index:4}
+  .iso-toolbar{pointer-events:auto;position:absolute;right:clamp(18px,4.7vw,65px);bottom:clamp(25px,3vw,42px);border:1px solid #98aca7a6;border-radius:17px;padding:11px;background:#f7fbf2df;box-shadow:0 8px 24px #29453f22;backdrop-filter:blur(14px)}
+  .iso-toolbar-title{font-size:10px;font-weight:750;color:#526b72;letter-spacing:.1em;text-transform:uppercase;display:flex;justify-content:space-between;gap:22px;margin:0 3px 8px}
+  .iso-tool-row{display:flex;align-items:center;gap:4px}
+  .iso-tool-row button{height:35px;min-width:35px;border-radius:10px;border:1px solid #b4c7c0;background:#ffffffb8;color:#284f57;font-size:19px;cursor:pointer}
+  .iso-tool-row button:hover,.iso-tool-row button:focus-visible{border-color:#4f8082;background:#edf5ee;outline:none}
+  .iso-tool-row .iso-fit-all{font-size:10px;font-weight:700;letter-spacing:.015em;padding:0 10px;white-space:nowrap;min-width:79px;background:#e6f0eb}
+  body.map-zoomed-out .map-label{min-width:67px;padding:4px 7px;gap:1px}
+  body.map-zoomed-out .map-label small{font-size:7px}
+  body.map-zoomed-out .map-label strong{font-size:10px}
+  body.map-zoomed-out .map-label.secondary{min-width:52px;padding:3px 6px}
+  body.map-zoomed-out .map-label.secondary strong{font-size:9px}
+  .map-current{pointer-events:auto;position:absolute;right:clamp(18px,4.7vw,65px);top:124px;width:min(254px,32vw);background:#f8fbf2ef;border:1px solid #91aaa4b9;border-radius:15px;box-shadow:0 6px 21px #1d40331c;padding:14px;backdrop-filter:blur(12px)}
+  .map-current-eyebrow{font-size:9px;letter-spacing:.17em;text-transform:uppercase;font-weight:750;color:#6b8085;margin-bottom:7px}
+  #map-current-name{font-size:16px;display:block;letter-spacing:-.02em;color:#1b3f49}
+  #map-current-hint{margin:6px 0 11px;font-size:11px;color:#527078;line-height:1.55}
+  #map-current-open{background:#2c5960;border:1px solid #2c5960;border-radius:9px;color:#fff;cursor:pointer;padding:9px 10px;font-size:11px;width:100%;text-align:center}
+  .map-footnote{max-width:min(515px,48vw)}
+  @media(pointer:coarse){body.map-active .joystick{display:block!important;position:fixed;bottom:15px;right:auto;left:20px}}
+  @media(max-width:720px){.iso-toolbar{bottom:15px;right:14px;padding:7px}.iso-tool-row button{height:30px;min-width:29px;font-size:16px}.iso-tool-row .iso-fit-all{font-size:9px;min-width:66px;padding:0 7px}.map-current{top:auto;bottom:87px;right:14px;width:min(230px,48vw);padding:10px}.map-heading{max-width:205px}.map-heading p{display:none}.map-footnote{display:none}.map-label.secondary{display:none!important}}
+  @media(max-height:650px){.map-current{top:auto;bottom:83px}.map-heading p{display:none}}
+  .fallback{display:none;position:fixed;z-index:35;inset:0;background:#eef4f0;color:#173544;padding:12vw;align-items:center;justify-content:center;text-align:center;flex-direction:column;gap:10px}
+  .fallback a{color:#245f67}
+  @media (pointer:coarse){.joystick{display:block}.progress{display:none}.footer{bottom:22px}.help{max-width:210px;font-size:10px}.identity p{max-width:250px}.hud-actions{top:18px;right:17px}}
+  @media (max-width:680px){.identity{top:21px;left:20px;max-width:240px}.identity h1{font-size:27px;margin-top:10px}.identity p{font-size:11px}.hud-actions{top:auto;bottom:19px;right:16px}.hud-btn{padding:9px 12px;font-size:11px}.hud-btn.secondary{display:none}.footer{left:20px;bottom:90px}.micro-rule{margin-top:12px}}
+  @media (max-height:570px){.identity p,.micro-rule,.help{display:none}}
+</style>
+</head>
+<body>
+<div id="hud">
+  <header class="identity">
+    <div class="eyebrow">Zarządzanie informacją · I stopień</div>
+    <h1>Od informacji<br>do <em>doświadczenia.</em></h1>
+    <p>Wybierz sytuację informacyjną. Zaprojektuj scenariusz, prototyp i diagnozę. Poza główną ścieżką odkryj także nasze przykłady XR w praktyce.</p>
+    <div class="micro-rule"></div>
+  </header>
+  <div class="hud-actions">
+    <button type="button" class="hud-btn secondary" id="reset-view" title="Powrót do początku (R)">↺ Start</button>
+    <button type="button" class="hud-btn secondary" id="toggle-map" title="Aktywny widok izometryczny (M)" aria-pressed="false">◇ Izometria</button>
+    <button type="button" class="hud-btn" id="open-drawer" aria-expanded="false" aria-controls="drawer">O przedmiocie <span aria-hidden="true">☰</span></button>
+  </div>
+  <div class="footer">
+    <div class="help"><strong>WASD / strzałki</strong> — spacer · <strong>mysz / dotyk</strong> — rozglądanie · <strong>E</strong> — opis<br><strong>Gamepad:</strong> lewy analog — ruch · prawy — widok · ✕ — opis · ○ — zamknij · OPTIONS — informator · SHARE — start<br><strong>VR</strong> — rozglądanie głową i ruch lewym joystickiem. <strong>M / △</strong> — izometria. Obie perspektywy umożliwiają zwiedzanie.</div>
+    <div class="progress" aria-label="Odkryte główne etapy projektu">
+      <div class="step" id="progress-situation"><i></i>Sytuacja</div>
+      <div class="step" id="progress-experience"><i></i>Doświadczanie</div>
+      <div class="step" id="progress-scenario"><i></i>Scenariusz</div>
+      <div class="step" id="progress-prototype"><i></i>Prototyp</div>
+      <div class="step" id="progress-diagnosis"><i></i>Diagnoza</div>
+      <div class="step" id="progress-project"><i></i>Projekt</div>
+    </div>
+  </div>
+  <div class="toast" role="status" aria-live="polite" id="toast"></div>
+  <div id="gamepad-indicator" class="gamepad-indicator" role="status" aria-live="polite" hidden>
+    <span class="signal" aria-hidden="true"></span><strong id="gamepad-status">Kontroler połączony</strong>
+    <span class="control-map"> · Lewy analog: ruch · prawy: kamera · ✕: opis · △: perspektywa · OPTIONS: informator</span>
+  </div>
+  <div class="joystick" aria-label="Przyciski ruchu dla urządzeń dotykowych">
+    <button data-direction="forward" aria-label="Naprzód">↑</button>
+    <button data-direction="left" aria-label="W lewo">←</button>
+    <button data-direction="right" aria-label="W prawo">→</button>
+    <button data-direction="backward" aria-label="W tył">↓</button>
+  </div>
+</div>
+<div id="map-overlay" aria-hidden="true" hidden>
+  <div class="map-heading"><div class="map-eyebrow">Perspektywa eksploracji</div><h2>Spacer izometryczny</h2><p>Poruszaj się po polanie, zmieniaj kąt i przybliżenie. Ciepłe, miedziane znaczniki poza ścieżką prowadzą do przykładów XR w praktyce.</p></div>
+  <div id="map-markers"></div>
+  <div id="map-marker" aria-label="Twoja aktualna lokalizacja"><span class="map-arrow-wrap"><span id="map-direction"></span></span><span>Tu jesteś</span></div>
+  <div class="iso-toolbar" aria-label="Ustawienia kamery izometrycznej">
+    <div class="iso-toolbar-title">Kamera <span id="iso-zoom-label">32 m</span></div>
+    <div class="iso-tool-row">
+      <button type="button" id="iso-turn-left" title="Obróć kamerę w lewo (Q)" aria-label="Obróć kamerę w lewo">↶</button>
+      <button type="button" id="iso-turn-right" title="Obróć kamerę w prawo (C)" aria-label="Obróć kamerę w prawo">↷</button>
+      <button type="button" id="iso-tilt-up" title="Kamera bardziej z góry (Page Up)" aria-label="Kamera bardziej z góry">↑</button>
+      <button type="button" id="iso-tilt-down" title="Kamera bardziej z boku (Page Down)" aria-label="Kamera bardziej z boku">↓</button>
+      <button type="button" id="iso-zoom-in" title="Przybliż (+ lub kółko myszy)" aria-label="Przybliż">+</button>
+      <button type="button" id="iso-zoom-out" title="Oddal (− lub kółko myszy)" aria-label="Oddal">−</button>
+      <button type="button" id="iso-fit-all" class="iso-fit-all" title="Pokaż całą polanę z etapami i wyspami" aria-label="Pokaż całą polanę">Cała polana</button>
+    </div>
+  </div>
+  <div id="map-current" class="map-current" hidden>
+    <div class="map-current-eyebrow">Najbliższe skupisko</div>
+    <strong id="map-current-name"></strong>
+    <div id="map-current-hint"></div>
+    <button type="button" id="map-current-open">Otwórz opis · E / ✕</button>
+  </div>
+  <div class="map-footnote"><strong>WASD / lewy analog</strong> — ruch · <strong>przeciągnij / prawy analog</strong> — obrót i kąt · <strong>kółko / L2–R2</strong> — przybliżenie · <strong>M / △</strong> — spacer pierwszoosobowy</div>
+</div>
+<div id="drawer-backdrop" class="drawer-backdrop"></div>
+<aside id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true" tabindex="-1">
+  <button class="drawer-close" id="close-drawer" aria-label="Zamknij informator">×</button>
+  <div class="drawer-overline">Zarządzanie informacją · studia I stopnia</div>
+  <h2 id="drawer-title">Projektowanie i diagnozowanie doświadczania informacyjnego</h2>
+  <p>Projektujesz sytuację, w której człowiek doświadcza informacji w środowisku cyfrowym lub wirtualnym. Przygotowujesz scenariusz i prototyp, a następnie koncepcję zbadania <strong>wybranego aspektu</strong> tego doświadczenia. Technologia jest narzędziem realizacji zamierzonego celu, nie celem samym w sobie.</p>
+  <div class="quickfacts"><div><b>IV</b><small>semestr</small></div><div><b>2</b><small>ECTS</small></div><div><b>15</b><small>godz. zajęć</small></div></div>
+  <p><strong>Uniwersytet Jagielloński · Wydział Zarządzania i Komunikacji Społecznej.</strong> Przedmiot fakultatywny na kierunku Zarządzanie informacją, profil ogólnoakademicki; 5 godzin konwersatorium i 10 godzin ćwiczeń. Dyscyplina: <strong>nauki o komunikacji społecznej i mediach</strong>.</p>
+  <p><strong>Prowadzące:</strong> Monika Krakowska i Magdalena Zych.</p>
+  <p><a class="syllabus-link" href="https://sylabus.uj.edu.pl/pl/document/eac260af-97e9-4fef-a139-28260abf0113.pdf" target="_blank" rel="noopener noreferrer">Zobacz sylabus przedmiotu (PDF) ↗</a></p>
+  <h3>Co przygotowujesz?</h3>
+  <div class="drawer-item"><h4>1 · Koncepcja i sytuacja informacyjna</h4><p>Problem, grupa odbiorców, cel, kontekst doświadczania informacji oraz uzasadnienie wyboru podejścia XR.</p></div>
+  <div class="drawer-item"><h4>2 · Scenariusz doświadczenia</h4><p>Sekwencja działań użytkownika, prezentowane informacje, układ przestrzenny, narracja, interakcje oraz zakładane doświadczanie informacji. Wskaż, co dzieje się po stronie systemu i po stronie człowieka.</p></div>
+  <div class="drawer-item"><h4>3 · Prototyp</h4><p>Forma dostosowana do celu i zakresu projektu: AR (np. Artivive), WebXR, Unity, rozbudowane makiety XR, środowisko eksperymentalne (np. SightLab) lub inne uzasadnione rozwiązanie. To <strong>katalog otwarty</strong>; nie premiujemy samego stopnia technicznego skomplikowania.</p></div>
+  <div class="drawer-item"><h4>4 · Koncepcja diagnozy</h4><p>Jeden wybrany aspekt doświadczania informacji, pytanie badawcze, grupa i dobór uczestników, uzasadniona metoda lub metody, procedura, sposób pozyskania i analizy danych oraz ograniczenia.</p></div>
+  <div class="drawer-item"><h4>5 · Powiązanie projektu z badaniem</h4><p>Wyjaśnij, które momenty scenariusza i elementy prototypu pozwolą rzeczywiście odpowiedzieć na wybrane pytanie badawcze.</p></div>
+  <h3>Pięć możliwych wymiarów doświadczania informacji</h3>
+  <div class="drawer-item"><h4>AFEKTYWNY</h4><p>Emocje i odczucia w kontakcie z informacją, np. niepewność, zaciekawienie, frustracja.</p></div>
+  <div class="drawer-item"><h4>POZNAWCZY</h4><p>Rozumienie, uwaga, interpretacja, pamięć i modele mentalne użytkownika.</p></div>
+  <div class="drawer-item"><h4>UCIELEŚNIONY</h4><p>Ruch, orientacja przestrzenna, pozycja ciała i fizyczne uczestnictwo w doświadczeniu.</p></div>
+  <div class="drawer-item"><h4>ENAKTYWNY</h4><p>Poznawanie i wytwarzanie znaczeń poprzez działanie i interakcję z otoczeniem.</p></div>
+  <div class="drawer-item"><h4>SPOŁECZNY</h4><p>Wpływ innych osób, relacji i kontekstu społecznego na doświadczanie informacji.</p></div>
+  <p><strong>Nie trzeba badać wszystkich pięciu wymiarów.</strong> Wybierz perspektywę odpowiadającą konkretnemu problemowi badawczemu.</p>
+  <h3>Co można badać?</h3>
+  <p>Przykładowo: orientację w przestrzeni informacyjnej (obserwacja zadań), rozumienie treści (wywiad i zadania interpretacyjne), emocje i przeżycia (wywiad), działania eksploracyjne (obserwacja lub telemetria). Metoda musi odpowiadać pytaniu, a wnioski — rodzajowi i jakości danych.</p>
+  <p>W sylabusie przewidziano również pracę z mapowaniem doświadczeń, personami, kolekcjami cyfrowymi i narzędziami AI. AI wymaga krytycznej weryfikacji wygenerowanych treści.</p>
+  <h3>Forma badania a zakres prototypu</h3>
+  <p>Rozbudowana makieta pozwala badać m.in. rozumienie koncepcji lub przewidywany przebieg działań, ale nie jest tym samym co empiryczny pomiar przeżywania w działającym środowisku VR. W eksperymencie lub obserwacji działającego prototypu można sięgnąć po inne dane. Pamiętaj, by nie przypisywać danym możliwości, których nie mają.</p>
+  <p class="note"><strong>Ważne:</strong> ta wizualizacja przedstawia przyjętą na zajęciach koncepcję projektu: scenariusz, prototyp i projekt diagnozy. Sylabus przewiduje także nakład pracy na pozyskanie danych i badania empiryczne. Dokładny zakres ewentualnego pilotażu i kryteria oceniania ustalane są na zajęciach.</p>
+  <h3>XR w praktyce — przykłady naszych działań</h3>
+  <p>Poza główną ścieżką znajdziesz sześć niewielkich wysp praktyki z ciepłymi, miedzianymi konstelacjami i drewnianymi podestami. Pokazują przykłady projektowania oraz badań XR: dwie powiązane odsłony Transcultural Storytelling w CAPHE (Lizbona i Kraków), Artivive, AR Hunt w CAPHE we współpracy z Narratologies, Information Recomposition w IMPULSE i miejsce na kolejny projekt VR. Podejdź do wyspy i naciśnij E / ✕ albo wybierz jej etykietę w izometrii, aby zobaczyć kartę ze zdjęciem i odnośnikiem.</p>
+  <p><em>Fotografie i linki do źródeł zostaną dodane po wyborze materiałów. Treści kart można edytować w sekcji <code>XR_EXAMPLES</code> pliku HTML.</em></p>
+  <h3>Pomyśl o tym spacerze</h3>
+  <p>Jak można byłoby zbadać Twoje własne doświadczenie podczas odkrywania tej polany? Wybierz jeden aspekt, sformułuj pytanie badawcze i rozważ, jakie dane pozwoliłyby na nie odpowiedzieć.</p>
+</aside>
+<aside id="zone-detail" role="dialog" aria-modal="false" aria-labelledby="zone-detail-title" tabindex="-1" aria-hidden="true" hidden>
+  <button type="button" class="zone-close" id="zone-detail-close" aria-label="Zamknij opis (kółko na kontrolerze)">×</button>
+  <div class="zone-kicker">Odkryj tę perspektywę</div>
+  <h2 id="zone-detail-title"></h2>
+  <h3 id="zone-detail-subtitle"></h3>
+  <div id="practice-card" hidden>
+    <div class="practice-media" id="practice-media">
+      <img id="practice-image" alt="" hidden>
+      <div id="practice-placeholder" class="practice-placeholder"><strong>Miejsce na zdjęcie projektu</strong>Po dodaniu fotografii do folderu <code>assets/</code> pojawi się ona w tej karcie.</div>
+    </div>
+  </div>
+  <div id="zone-detail-lines"></div>
+  <div class="zone-meta" id="zone-detail-meta"></div>
+  <p id="zone-detail-extra" class="zone-extra" hidden></p>
+  <div id="practice-note" hidden><strong>Co warto zauważyć?</strong><span id="practice-note-text"></span></div>
+  <a id="practice-link" class="practice-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Otwórz źródło ze szczegółami ↗</a>
+  <div id="practice-link-missing" class="practice-link-missing" hidden>Odnośnik do źródła zostanie dodany po uzupełnieniu materiałów.</div>
+  <button type="button" id="practice-related" hidden></button>
+  <div id="practice-controls" class="practice-link-missing" hidden>Kontroler: prawy analog — przewijanie · L1 — powiązany przykład · R1 — link (jeśli dostępny) · ○ — zamknij.</div>
+</aside>
+<div class="fallback" id="aframe-fallback"><h2>Nie udało się uruchomić sceny A-Frame</h2><p>Sprawdź połączenie z Internetem i ponownie wczytaj stronę. Biblioteka A-Frame 1.8.0 jest pobierana z aframe.io.</p></div>
+
+<script>
+'use strict';
+/* ================================================================
+   ŁAWICA ŚWIATŁA — PROGRAM XR / edycja koncepcji i wydajności
+   Zmiana słowa z cząstek: CONFIG.zones[].text.
+   Zmiana tablic: panelTitle, panelLines, panelMeta w CONFIG.zones.
+   Informator: <aside id="drawer"> w części HTML (przed <script>).
+   Uwaga: nie zmieniaj id, jeśli nie zmieniasz powiązanej logiki.
+   Technika: A-Frame 1.8.0, THREE.Points + shadery GPU, CanvasTexture.
+   Bez śledzenia dłoni, fizyki, raycasterów i innych dodatków.
+   ================================================================ */
+const CONFIG = {
+  moveSpeed: 3.65,
+  revealDistance: 4.35,
+  hideDistance: 5.2,
+  ambientCount: 1750,
+  ethicsCount: 320,
+  pointPixelRatioMax: 2,
+  start: [0, 0, 10.3],
+  // Treści do edycji: text (napis), panelTitle (nagłówek), panelLines (3 krótkie linie),
+  // panelMeta (podpis), details (dodatkowy komentarz po naciśnięciu X).
+  // pos = położenie w przestrzeni. Przy zmianie położenia zaktualizuj MEADOW.paths.
+  zones: [
+    {id:'situation',kind:'core',text:'SYTUACJA',color:'#245f67',pos:[-6,2.52,-5],particles:2600,width:4.05,height:1.16,
+      panelTitle:'01 / SYTUACJA INFORMACYJNA',panelLines:[
+      'OD JAKIEGO PROBLEMU ZACZYNASZ?',
+      'Określ kontekst, odbiorcę i potrzeby.',
+      'Uzasadnij wybór doświadczenia XR.'
+      ],panelMeta:'PROBLEM · UŻYTKOWNIK · KONTEKST',
+      details:'Przykład: jak osoba odwiedzająca wystawę odnajduje i interpretuje informacje o eksponatach? Co zmieniłoby dodanie przestrzennego kontekstu?'},
+    {id:'experience',kind:'core',text:'DOŚWIADCZANIE',color:'#2d5964',pos:[0,2.8,-22],particles:4300,width:5.7,height:1.1,
+      panelTitle:'02 / DOŚWIADCZANIE INFORMACJI',panelLines:[
+      'INFORMACJA TO WIĘCEJ NIŻ TREŚĆ',
+      'Liczą się emocje, poznanie i działanie.',
+      'Wybierz wymiar, który chcesz zrozumieć.'
+      ],panelMeta:'AFEKTY · POZNANIE · CIAŁO · DZIAŁANIE · RELACJE',
+      details:'Pięć mniejszych konstelacji wokół tego miejsca pokazuje możliwe perspektywy badania. Nie wszystkie muszą znaleźć się w Twoim projekcie.'},
+    {id:'affective',kind:'satellite',text:'AFEKTYWNE',color:'#85667c',pos:[-10,2.18,-16],particles:1500,width:3.2,height:.78,
+      panelTitle:'WYMIAR / AFEKTYWNY',panelLines:[
+      'CO ODCZUWA UŻYTKOWNIK?',
+      'Ciekawość, niepewność, frustracja.',
+      'Jak emocje towarzyszą informacji?'
+      ],panelMeta:'UCZUCIA · NASTAWIENIE · REAKCJE',
+      details:'Możliwe podejście: wywiad retrospektywny po doświadczeniu. Nie utożsamiaj deklarowanych emocji z pomiarem fizjologicznym.'},
+    {id:'cognitive',kind:'satellite',text:'POZNAWCZE',color:'#536986',pos:[10,2.18,-16],particles:1500,width:3.1,height:.78,
+      panelTitle:'WYMIAR / POZNAWCZY',panelLines:[
+      'JAK ROZUMIEMY INFORMACJĘ?',
+      'Uwaga, interpretacja, modele mentalne.',
+      'Co ułatwia, a co utrudnia orientację?'
+      ],panelMeta:'ROZUMIENIE · UWAGA · ZNACZENIE',
+      details:'Przykład: zadanie interpretacyjne lub wywiad po eksploracji. Odróżnij poprawność odpowiedzi od subiektywnego poczucia zrozumienia.'},
+    {id:'embodied',kind:'satellite',text:'UCIELEŚNIONE',color:'#576c59',pos:[-10,2.18,-29],particles:1850,width:3.6,height:.75,
+      panelTitle:'WYMIAR / UCIELEŚNIONY',panelLines:[
+      'JAK CIAŁO UCZESTNICZY?',
+      'Ruch, orientacja, pozycja i percepcja.',
+      'Jak przestrzeń kształtuje odbiór?'
+      ],panelMeta:'RUCH · PERCEPCJA · PRZESTRZEŃ',
+      details:'Możesz badać obserwowane wzory poruszania się lub relacjonowane odczucia ucieleśnienia. To różne źródła wiedzy o doświadczeniu.'},
+    {id:'enactive',kind:'satellite',text:'ENAKTYWNE',color:'#777150',pos:[10,2.18,-29],particles:1600,width:3.15,height:.78,
+      panelTitle:'WYMIAR / ENAKTYWNY',panelLines:[
+      'POZNAWANIE PRZEZ DZIAŁANIE',
+      'Eksploracja, manipulowanie, reagowanie.',
+      'Jak interakcja wytwarza znaczenia?'
+      ],panelMeta:'DZIAŁANIE · ODKRYWANIE · INTERAKCJA',
+      details:'Zastanów się, jak użytkownik aktywnie odkrywa informację. Obserwacja samej liczby kliknięć nie mówi jeszcze, jakie znaczenie nadaje interakcji.'},
+    {id:'social',kind:'satellite',text:'SPOŁECZNE',color:'#6e667f',pos:[0,2.18,-34],particles:1450,width:3.25,height:.78,
+      panelTitle:'WYMIAR / SPOŁECZNY',panelLines:[
+      'KTO WPŁYWA NA DOŚWIADCZENIE?',
+      'Inni użytkownicy, normy i relacje.',
+      'Informacja ma też kontekst społeczny.'
+      ],panelMeta:'RELACJE · KONTEKST · WSPÓŁDZIAŁANIE',
+      details:'Przykład: porównaj indywidualne i wspólne odkrywanie przestrzeni albo wykorzystaj wywiad do zbadania wpływu innych osób.'},
+    {id:'scenario',kind:'core',text:'SCENARIUSZ',color:'#675b8a',pos:[-6,2.55,-44],particles:2800,width:4.55,height:1.08,
+      panelTitle:'03 / SCENARIUSZ DOŚWIADCZENIA',panelLines:[
+      'ZAPLANUJ PRZEBIEG INTERAKCJI',
+      'Co użytkownik zobaczy, zrobi i zrozumie?',
+      'Pokaż przestrzeń, informację i działania.'
+      ],panelMeta:'SEKWENCJA · NARRACJA · INTERAKCJA',
+      details:'Scenariusz powinien pokazywać specyfikę XR: perspektywę użytkownika, orientację przestrzenną, informacje, interakcje i reakcje systemu. Makiety mogą ilustrować kluczowe momenty.'},
+    {id:'prototype',kind:'core',text:'PROTOTYP',color:'#665c89',pos:[0,2.65,-62],particles:3000,width:4.05,height:1.1,
+      panelTitle:'04 / WYBÓR FORMY PROTOTYPU',panelLines:[
+      'FORMA WYNIKA Z CELU',
+      'Wybierz właściwy stopień realizacji.',
+      'Katalog technologii pozostaje otwarty.'
+      ],panelMeta:'ADEKWATNOŚĆ · WYKONALNOŚĆ · UZASADNIENIE',
+      details:'Wybierając formę realizacji, pomyśl także, jakie aspekty doświadczania informacyjnego rzeczywiście można zbadać na tak przygotowanym prototypie.'},
+    {id:'artivive',kind:'satellite',text:'ARTIVIVE',color:'#4c6772',pos:[-10,2.18,-57],particles:1350,width:2.9,height:.78,
+      panelTitle:'PRZYKŁAD / AR · ARTIVIVE',panelLines:[
+      'DODAJ INFORMACJĘ DO OTOCZENIA',
+      'Rozszerz obraz lub obiekt o warstwę AR.',
+      'Zaprojektuj moment odkrywania treści.'
+      ],panelMeta:'AR · OBIEKT FIZYCZNY · INTERPRETACJA',
+      details:'Możliwy wariant: AR na telefonie, np. doświadczenie związane z plakatem, fotografią lub eksponatem. Artivive jest przykładem, a nie obowiązkowym narzędziem.'},
+    {id:'webxr',kind:'satellite',text:'WEBXR',color:'#566784',pos:[10,2.18,-57],particles:1300,width:2.6,height:.78,
+      panelTitle:'PRZYKŁAD / WEBXR',panelLines:[
+      'INTERAKCJA W PRZEGLĄDARCE',
+      'Scena 3D z informacją i działaniem.',
+      'Może być dostępna także w VR.'
+      ],panelMeta:'A-FRAME · PRZESTRZEŃ · INTERAKCJA',
+      details:'Podobnie jak ta polana: prototyp może działać w przeglądarce internetowej i udostępniać przestrzennie zorganizowane informacje.'},
+    {id:'unity',kind:'satellite',text:'UNITY',color:'#6c6388',pos:[-10,2.18,-67],particles:1250,width:2.45,height:.76,
+      panelTitle:'PRZYKŁAD / UNITY',panelLines:[
+      'ŚRODOWISKO INTERAKTYWNE 3D',
+      'Scena, nawigacja, obiekty i działania.',
+      'Rozbuduj tyle, ile wymaga cel.'
+      ],panelMeta:'VR / AR · INTERAKCJE · PROTOTYP',
+      details:'Rozbudowanie techniczne nie jest celem samym w sobie. Oceniaj projekt przez dopasowanie do problemu, nie liczbę efektów.'},
+    {id:'mockup',kind:'satellite',text:'MAKIETY',color:'#806c78',pos:[10,2.18,-67],particles:1350,width:2.9,height:.76,
+      panelTitle:'PRZYKŁAD / SCENARIUSZ I MAKIETY',panelLines:[
+      'ZAPROJEKTUJ BEZ PEŁNEJ IMPLEMENTACJI',
+      'Przestrzeń, perspektywa i interakcje.',
+      'Pokaż konsekwencje działań użytkownika.'
+      ],panelMeta:'STORYBOARD XR · PROTOTYP KONCEPCJI',
+      details:'Rozbudowane makiety mogą służyć badaniu rozumienia koncepcji i oczekiwań, ale nie dowodzą tego, jak użytkownik faktycznie przeżywa pełne VR.'},
+    {id:'sightlab',kind:'satellite',text:'SIGHTLAB',color:'#4b7480',pos:[-10,2.18,-77],particles:1350,width:2.9,height:.76,
+      panelTitle:'PRZYKŁAD / SIGHTLAB',panelLines:[
+      'ŚRODOWISKO DO BADANIA ZACHOWAŃ',
+      'Zadania, zdarzenia i pomiary w VR.',
+      'Prototyp i procedura badawcza.'
+      ],panelMeta:'EKSPERYMENT · TELEMETRIA · OKULOGRAFIA',
+      details:'Przy odpowiednim wyposażeniu można planować np. rejestrację zachowań i okulografię. SightLab może pełnić rolę narzędzia realizacji sceny i badania — nie jest zwykłym odpowiednikiem Artivive.'},
+    {id:'other',kind:'satellite',text:'INNE',color:'#68806b',pos:[10,2.18,-77],particles:1250,width:2.4,height:.76,
+      panelTitle:'INNE / KATALOG OTWARTY',panelLines:[
+      'MASZ INNY POMYSŁ?',
+      'Zaproponuj rozwiązanie i je uzasadnij.',
+      'Technologia służy problemowi.'
+      ],panelMeta:'WYBÓR · DOSTĘPNOŚĆ · OGRANICZENIA',
+      details:'Możesz zaproponować inne narzędzie, technikę lub formę prototypu, o ile pozwala odpowiedzialnie pokazać istotę projektowanego doświadczenia.'},
+    {id:'diagnosis',kind:'core',text:'DIAGNOZA',color:'#855e47',pos:[6,2.6,-94],particles:2900,width:4.1,height:1.1,
+      panelTitle:'05 / KONCEPCJA DIAGNOZY',panelLines:[
+      'WYBIERZ JEDEN ASPEKT',
+      'Co chcesz rozpoznać w doświadczeniu?',
+      'Dobierz pytanie, metodę i rodzaj danych.'
+      ],panelMeta:'PYTANIE · PROCEDURA · WNIOSKOWANIE',
+      details:'Trzy pytania: (1) Co dokładnie chcę zrozumieć? (2) Jakie dane mogą mi pomóc? (3) Czego nie będę mógł lub mogła na ich podstawie stwierdzić? Rozważ obserwację, wywiad, eksperyment lub inne adekwatne procedury.'},
+    {id:'project',kind:'studio',text:'PROJEKT',color:'#304d59',pos:[0,2.92,-112],particles:3200,width:4.6,height:1.08,
+      panelTitle:'FINAŁ / PROJEKT BADAWCZO-TWÓRCZY',panelLines:[
+      'SCENARIUSZ + PROTOTYP + PLAN DIAGNOZY',
+      'Połącz projekt z pytaniem badawczym.',
+      'Jak zbadasz doświadczenie tego spaceru?'
+      ],panelMeta:'PRZEMYŚL · ZAPROJEKTUJ · ZDIAGNOZUJ',
+      details:'Wybierz wycinek swojego doświadczenia podczas zwiedzania: orientację, emocje, rozumienie lub działania eksploracyjne. Sformułuj pytanie, dobierz metodę i oceń granice możliwych wniosków.'}
+  ]
+};
+
+
+/* =====================================================================
+   XR W PRAKTYCE — edytuj TYLKO tę sekcję, aby dodać materiały.
+   image: np. 'assets/caphe-lizbona.jpg' (plik w folderze projektu)
+   url: pełny adres https://... do zewnętrznego źródła.
+   Puste image i url = estetyczne miejsca do uzupełnienia (bez fikcyjnych linków).
+   Nie zmieniaj "id" i "related", jeśli nie zmieniasz kodu nawigacji.
+   Pozycje są obok, NIE na głównej ścieżce; kamienie zastępują drogowskazy.
+   ===================================================================== */
+const XR_EXAMPLES = [
+  {id:'caphe-lisbon',kind:'example',text:'LIZBONA',color:'#9b6244',pos:[-16.5,2.52,-39.2],particles:1700,width:3.10,height:.88,
+    panelTitle:'XR W PRAKTYCE / CAPHE · LIZBONA',panelLines:[
+      'TRANSCULTURAL STORYTELLING',
+      'Przykład działań z narracją transkulturową',
+      'w kontekście projektu CAPHE w Lizbonie.'
+    ],panelMeta:'CAPHE · TRANSCULTURAL STORYTELLING',
+    cardTitle:'Transcultural Storytelling — Lizbona',
+    cardDescription:'Przykład projektu Transcultural Storytelling realizowanego w kontekście CAPHE w Lizbonie. Opis konkretnego przebiegu, uczestników i rezultatów można dopisać po wyborze materiałów źródłowych.',
+    question:'Jak narracja przestrzenna może pomagać w interpretacji treści i doświadczeń międzykulturowych?',
+    image:'', imageAlt:'', url:'', related:'caphe-krakow'},
+  {id:'caphe-krakow',kind:'example',text:'KRAKÓW',color:'#a76a50',pos:[-23.8,2.52,-42.0],particles:1700,width:3.10,height:.88,
+    panelTitle:'XR W PRAKTYCE / CAPHE · KRAKÓW',panelLines:[
+      'TRANSCULTURAL STORYTELLING',
+      'Powiązany przykład narracji transkulturowej',
+      'w kontekście działań CAPHE w Krakowie.'
+    ],panelMeta:'CAPHE · TRANSCULTURAL STORYTELLING',
+    cardTitle:'Transcultural Storytelling — Kraków',
+    cardDescription:'Powiązany z przykładem z Lizbony projekt Transcultural Storytelling w ramach CAPHE w Krakowie. Szczegóły procesu i rezultatów zostaną dodane wraz ze zdjęciem i źródłem.',
+    question:'Jak zmiana miejsca i kontekstu odbioru może wpływać na projektowanie narracji?',
+    image:'', imageAlt:'', url:'', related:'caphe-lisbon'},
+  {id:'artivive-practice',kind:'example',text:'ARTIVIVE',color:'#9f7047',pos:[21.5,2.52,-56.7],particles:1550,width:3.20,height:.88,
+    panelTitle:'XR W PRAKTYCE / AR · ARTIVIVE',panelLines:[
+      'DOŚWIADCZENIA AR',
+      'Przykłady wzbogacania obiektów i obrazów',
+      'o dodatkową warstwę informacji.'
+    ],panelMeta:'AR · ARTIVIVE · PROJEKTOWANIE',
+    cardTitle:'Doświadczenia AR w Artivive',
+    cardDescription:'Przykłady projektowania doświadczeń rozszerzonej rzeczywistości z wykorzystaniem Artivive. Miejsce na opis wybranego wdrożenia i jego kontekstu.',
+    question:'Co nowa warstwa AR zmienia w sposobie odkrywania i interpretowania informacji?',
+    image:'', imageAlt:'', url:''},
+  {id:'caphe-arhunt',kind:'example',text:'AR HUNT',color:'#a56c3d',pos:[21.2,2.52,-77.6],particles:1550,width:2.90,height:.88,
+    panelTitle:'XR W PRAKTYCE / CAPHE · AR HUNT',panelLines:[
+      'AR HUNT Z NARRATOLOGIES',
+      'Przykład eksploracji i zadań w AR',
+      'w ramach projektu CAPHE.'
+    ],panelMeta:'CAPHE · AR HUNT · NARRATOLOGIES',
+    cardTitle:'AR Hunt — CAPHE × Narratologies',
+    cardDescription:'Przykład działań AR Hunt realizowanych w ramach CAPHE we współpracy z Narratologies. Szczegóły mechaniki, lokalizacji i przebiegu zostaną dodane wraz z materiałem źródłowym.',
+    question:'Jak wskazówki i zadania AR mogą organizować eksplorację przestrzeni oraz dostęp do informacji?',
+    image:'', imageAlt:'', url:''},
+  {id:'impulse-vrlab',kind:'example',text:'IMPULSE',color:'#945c53',pos:[-19.8,2.52,-94.5],particles:1700,width:3.10,height:.88,
+    panelTitle:'XR W PRAKTYCE / VR LAB · IMPULSE',panelLines:[
+      'INFORMATION RECOMPOSITION',
+      'Przypadek badania doświadczenia w VR',
+      'w ramach projektu IMPULSE.'
+    ],panelMeta:'IMPULSE · VR LAB · BADANIA',
+    cardTitle:'IMPULSE — Information Recomposition',
+    cardDescription:'Przykład badania prowadzonego w pracowni VR w związku z przypadkiem Information Recomposition w projekcie IMPULSE. Szczegółową procedurę i wyniki można uzupełnić po wskazaniu dokumentacji.',
+    question:'Jakie aspekty doświadczania informacji w VR można rozpoznać, a jakich nie da się ustalić na podstawie pojedynczego pomiaru?',
+    image:'', imageAlt:'', url:''},
+  {id:'vr-future',kind:'example',text:'VR · WKRÓTCE',color:'#a17b55',pos:[20.2,2.52,-107.5],particles:1950,width:3.75,height:.82,
+    panelTitle:'XR W PRAKTYCE / PRZYSZŁY PROJEKT',panelLines:[
+      'NOWY PRZYKŁAD VR',
+      'Miejsce na kolejne doświadczenie',
+      'projektowe lub badawcze.'
+    ],panelMeta:'VR · MIEJSCE DO UZUPEŁNIENIA',
+    cardTitle:'Kolejne doświadczenie VR — w przygotowaniu',
+    cardDescription:'Miejsce na kolejny przykład doświadczenia VR. Po wyborze projektu można tu wstawić właściwą nazwę, opis, zdjęcie i link do materiałów.',
+    question:'Jakie pytanie o doświadczanie informacyjne uzasadniałoby zastosowanie VR w tym przykładzie?',
+    image:'', imageAlt:'', url:''}
+];
+// Wspólna lista stref zapewnia nawigację, animację napisów i mapę dla wszystkich wysp.
+const ALL_ZONES = [...CONFIG.zones,...XR_EXAMPLES];
+function getZoneById(id){return ALL_ZONES.find(z=>z.id===id)||null;}
+
+function seeded(seed){let s=seed>>>0;return()=>((s=(Math.imul(1664525,s)+1013904223)>>>0)/4294967296);}
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function lerp(a,b,t){return a+(b-a)*t;}
+function wrapText(ctx,text,maxWidth){
+  const words=text.split(' '), lines=[];let line='';
+  for(const word of words){const next=line?line+' '+word:word;
+    if(ctx.measureText(next).width>maxWidth&&line){lines.push(line);line=word;}else line=next;
+  }
+  if(line)lines.push(line);return lines;
+}
+function fitFont(ctx,text,maxWidth,baseSize,minSize=35){let size=baseSize;while(size>minSize){ctx.font=`800 ${size}px Arial, Helvetica, sans-serif`;if(ctx.measureText(text).width<maxWidth)break;size-=3;}return size;}
+// Najpierw maska liter na canvasie, potem cel dla każdego punktu.
+function sampleText(text,count,rand,worldWidth,worldHeight){
+  const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=340;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.clearRect(0,0,1280,340);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+  fitFont(ctx,text,1210,221,30);ctx.fillText(text,640,175);
+  const data=ctx.getImageData(0,0,1280,340).data,coords=[];
+  let minX=1280,maxX=0,minY=340,maxY=0;
+  for(let y=12;y<328;y+=3){for(let x=9;x<1270;x+=3){
+    if(data[(y*1280+x)*4+3]>160){coords.push([x,y]);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
+  }}
+  if(!coords.length){return new Float32Array(count*3);}
+  for(let i=coords.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[coords[i],coords[j]]=[coords[j],coords[i]];}
+  const scale=Math.min(worldWidth/Math.max(1,maxX-minX),worldHeight/Math.max(1,maxY-minY));
+  const cX=(minX+maxX)/2,cY=(minY+maxY)/2;
+  const out=new Float32Array(count*3);
+  for(let i=0;i<count;i++){const p=coords[i%coords.length];out[i*3]=(p[0]-cX)*scale+(rand()-.5)*.010;
+    out[i*3+1]=(cY-p[1])*scale+(rand()-.5)*.010;out[i*3+2]=(rand()-.5)*.075;}
+  return out;
+}
+
+const SWARM_VS=`
+uniform float uTime;uniform float uMorph;uniform float uSize;uniform float uRatio;uniform float uEnergy;
+attribute vec3 aTarget;attribute float aSeed;attribute float aScale;varying float vGlow;
+void main(){float t=uTime;float s=aSeed;vec3 p=position;
+  p.x+=.16*sin(.68*t+position.z*1.29+s*6.28)+.058*cos(.43*t+position.y*1.9);
+  p.y+=.17*sin(.76*t+position.x*1.13+s*8.1);
+  p.z+=.18*cos(.53*t+position.x*1.2+s*6.28);
+  float a=.10*sin(t*.33+position.y*1.47);
+  p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;
+  vec3 formed=aTarget;formed.x+=.008*sin(t*1.2+s*13.0);formed.y+=.010*cos(t*1.15+s*9.0);
+  float m=smoothstep(0.0,1.0,uMorph);vec3 outputPosition=mix(p,formed,m);
+  vGlow=(.80+.20*sin(t*(1.15+s)+s*27.0))*uEnergy;
+  vec4 view=modelViewMatrix*vec4(outputPosition,1.0);gl_Position=projectionMatrix*view;
+  gl_PointSize=min(22.0,max(1.0,uSize*aScale*uRatio/max(.5,-view.z)));
+}`;
+const SWARM_FS=`
+uniform vec3 uColor;uniform float uOpacity;varying float vGlow;
+void main(){vec2 p=gl_PointCoord-.5;float r2=dot(p,p);
+  float a=(.36*exp(-r2*15.0)+.95*exp(-r2*140.0))*uOpacity*vGlow;
+  if(a<.015)discard;gl_FragColor=vec4(uColor,a);
+}`;
+function makePoints(T,positions,targets,seeds,scales,color,size,opacity){
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3));
+  geo.setAttribute('aTarget',new T.BufferAttribute(targets,3));geo.setAttribute('aSeed',new T.BufferAttribute(seeds,1));
+  geo.setAttribute('aScale',new T.BufferAttribute(scales,1));
+  const mat=new T.ShaderMaterial({uniforms:{uTime:{value:0},uMorph:{value:0},uColor:{value:new T.Color(color)},
+    uSize:{value:size},uRatio:{value:Math.min(devicePixelRatio||1,CONFIG.pointPixelRatioMax)},uOpacity:{value:opacity},uEnergy:{value:1}},
+    vertexShader:SWARM_VS,fragmentShader:SWARM_FS,transparent:true,depthWrite:false,blending:T.NormalBlending});
+  const points=new T.Points(geo,mat);points.frustumCulled=false;return points;
+}
+function makeDiffuseHalo(T,color,diameter){
+  const geo=new T.PlaneGeometry(diameter,diameter);
+  const mat=new T.ShaderMaterial({uniforms:{uColor:{value:new T.Color(color)}},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform vec3 uColor;varying vec2 vUv;void main(){float r=length(vUv*2.-1.);float a=pow(max(0.,1.-r),3.)*.19;gl_FragColor=vec4(uColor,a);}',
+    transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending});
+  const m=new T.Mesh(geo,mat);m.rotation.x=-Math.PI/2;return m;
+}
+function createGroundMarker(T,item){
+  const group=new T.Group();group.position.set(item.pos[0],-.075,item.pos[2]);
+  const radius=item.kind==='studio'?2.9:item.kind==='core'?2.3:item.kind==='satellite'?1.38:item.kind==='example'?1.9:1.8;
+  const halo=makeDiffuseHalo(T,item.color,radius*2.9);halo.position.y=.004;halo.renderOrder=-4;group.add(halo);
+  for(const rad of [radius*.78,radius*1.06]){
+    const ring=new T.Mesh(new T.RingGeometry(rad,rad+.012,80),new T.MeshBasicMaterial({color:item.color,transparent:true,opacity:(rad<radius ? .16 : .065),side:T.DoubleSide,depthWrite:false}));
+    ring.rotation.x=-Math.PI/2;ring.position.y=.010;ring.renderOrder=-4;group.add(ring);
+  }return group;
+}
+function roundBox(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+// Kierunek podejścia od strony wydeptanej ścieżki.
+// Tablica stoi przed środkiem jasnego kręgu (od strony osoby nadchodzącej).
+// Nie zmienia to położenia chmury punktów ani sposobu jej aktywacji.
+function panelApproach(item){
+  // Tablice bliżej głównej ścieżki (lub od strony początku dla centralnych skupisk).
+  if(Math.abs(item.pos[0])<2)return [0,1];
+  return [item.pos[0]<0?.86:-.86,.50];
+}
+function createPanelTexture(T,item){
+  const canvas=document.createElement('canvas');canvas.width=1100;canvas.height=410;const c=canvas.getContext('2d');
+  const isExample=item.kind==='example';
+  const grd=c.createLinearGradient(20,0,1075,420);
+  if(isExample){
+    grd.addColorStop(0,'rgba(255,248,239,.985)');grd.addColorStop(.55,'rgba(249,241,230,.975)');grd.addColorStop(1,'rgba(243,234,223,.965)');
+  }else{
+    grd.addColorStop(0,'rgba(13,30,49,.98)');grd.addColorStop(1,'rgba(5,15,28,.96)');
+  }
+  roundBox(c,12,12,1076,386,25);c.fillStyle=grd;c.fill();
+  c.lineWidth=2;c.strokeStyle=isExample?'rgba(174,139,109,.55)':'rgba(143,182,210,.45)';c.stroke();
+  const accent=item.color;c.fillStyle=accent;c.fillRect(45,57,5,53);
+  c.textBaseline='top';c.textAlign='left';
+  c.fillStyle=isExample?'#27424a':'#e8f3ff';
+  const titleSize=fitFont(c,item.panelTitle,980,37,23);c.font=`600 ${titleSize}px Arial, sans-serif`;c.fillText(item.panelTitle,75,53);
+  c.fillStyle=isExample?'#81604b':'#91a9c5';c.font='500 23px Arial, sans-serif';
+  let y=134;
+  for(let i=0;i<item.panelLines.length;i++){
+    const line=item.panelLines[i];
+    c.font=i===0&&item.kind==='core'?'600 30px Arial, sans-serif':(isExample&&i===0?'600 30px Arial, sans-serif':'400 30px Arial, sans-serif');
+    c.fillStyle=i===0?(isExample?accent:(item.kind==='core'?accent:'#d3e2f2')):(isExample?'#44565b':'#d3e2f2');
+    for(const wrapped of wrapText(c,line,980)){c.fillText(wrapped,50,y);y+=42;}
+    y+=5;
+  }
+  const footerY=362;c.fillStyle=isExample?'#8f6a53':'#7b9bb7';c.font='500 19px Arial, sans-serif';c.fillText(item.panelMeta,50,footerY);
+  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+  const width=item.kind==='studio'?5.1:item.kind==='core'?4.8:item.kind==='satellite'?3.85:item.kind==='example'?4.1:4.3;
+  const height=width*410/1100;
+  const mat=new T.MeshBasicMaterial({map:texture,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});
+  const mesh=new T.Mesh(new T.PlaneGeometry(width,height),mat);
+  const group=new T.Group();const lower=item.kind==='studio'?.95:item.kind==='satellite'?.77:item.kind==='example'?.95:.87;
+  const direction=panelApproach(item);
+  const forward=item.kind==='satellite'?1.62:item.kind==='studio'?1.9:item.kind==='example'?1.95:1.78;
+  // Przesunięcie w stronę nadchodzącego użytkownika, przed wizualnym centrum kręgu.
+  group.position.set(item.pos[0]+direction[0]*forward,lower,item.pos[2]+direction[1]*forward);
+  // Tablica ma być przed elementami posadzki w kolejności przezroczystych renderów.
+  // To usuwa jasne artefakty (plamy) z kółek i źdźbeł na jej powierzchni.
+  mesh.renderOrder=20;
+  group.add(mesh);
+  group.visible=false;return group;
+}
+// Delikatne strumienie drobnych punktów wskazują powiązania między obszarami.
+const LINK_VS=`uniform float uTime;uniform float uRatio;attribute float aPhase;varying float vAlpha;
+  void main(){float traveling=fract(aPhase-uTime*.075);float shine=exp(-pow((traveling-.36)*6.,2.));
+  vAlpha=.13+.49*shine;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;
+  gl_PointSize=min(10.,max(1.,14.*uRatio/max(.5,-mv.z)));}`;
+const LINK_FS=`uniform vec3 uColor;varying float vAlpha;
+  void main(){vec2 d=gl_PointCoord-.5;float a=exp(-dot(d,d)*50.)*vAlpha;if(a<.012)discard;gl_FragColor=vec4(uColor,a);}`;
+function makeLink(T,from,to,color,seed){const coords=[],phases=[];const rng=seeded(seed);const N=80;
+  for(let i=0;i<N;i++){const t=i/(N-1);const center=lerp(from[0],to[0],t),z=lerp(from[2],to[2],t);
+    coords.push(center+Math.sin(Math.PI*t)*Math.sin(t*9+seed)*.12,
+      1.6+Math.sin(Math.PI*t)*(.32+.18*Math.sin(t*6+seed))+(rng()-.5)*.13,
+      z+Math.sin(Math.PI*t)*Math.cos(t*7+seed)*.15);phases.push(t);
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(coords,3));geo.setAttribute('aPhase',new T.Float32BufferAttribute(phases,1));
+  const mat=new T.ShaderMaterial({uniforms:{uTime:{value:0},uRatio:{value:Math.min(devicePixelRatio||1,2)},uColor:{value:new T.Color(color)}},
+    vertexShader:LINK_VS,fragmentShader:LINK_FS,transparent:true,depthWrite:false,blending:T.NormalBlending});
+  const points=new T.Points(geo,mat);points.frustumCulled=false;return points;
+}
+function makeIntroPlaque(T){
+  const canvas=document.createElement('canvas');canvas.width=1100;canvas.height=540;
+  const ctx=canvas.getContext('2d');
+  roundBox(ctx,15,15,1070,510,25);ctx.fillStyle='rgba(13,28,45,.96)';ctx.fill();
+  ctx.lineWidth=2;ctx.strokeStyle='rgba(136,180,210,.48)';ctx.stroke();
+  ctx.fillStyle='#92d6d6';ctx.font='600 28px Arial, sans-serif';
+  ctx.fillText('UJ · ZARZĄDZANIE INFORMACJĄ · STUDIA I STOPNIA',54,72);
+  ctx.fillStyle='#f0f7fa';
+  for(const [text,y] of [
+    ['PROJEKTOWANIE I DIAGNOZOWANIE',163],
+    ['DOŚWIADCZANIA INFORMACYJNEGO',232]
+  ]){
+    const size=fitFont(ctx,text,994,55,28);ctx.font=`700 ${size}px Arial, sans-serif`;
+    ctx.fillText(text,54,y);
+  }
+  ctx.fillStyle='#d3e2e8';ctx.font='400 29px Arial, sans-serif';
+  ctx.fillText('Semestr IV   ·   2 ECTS   ·   15 godzin zajęć',54,333);
+  ctx.fillStyle='#b9d1da';ctx.font='400 25px Arial, sans-serif';
+  ctx.fillText('Scenariusz  +  prototyp XR  +  koncepcja diagnozy',54,412);
+  ctx.fillStyle='#8cbdc3';ctx.font='400 22px Arial, sans-serif';
+  ctx.fillText('Nauki o komunikacji społecznej i mediach  ·  UJ',54,462);
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
+  const mesh=new T.Mesh(new T.PlaneGeometry(4.5,2.22),new T.MeshBasicMaterial({map:tex,transparent:true,side:T.DoubleSide,depthWrite:false}));
+  mesh.position.set(5.35,1.93,5.6);mesh.rotation.y=-.42;return mesh;
+}
+function makeProjectMarkers(T,position){
+  const group=new T.Group();group.position.set(position[0],3.98,position[2]);const dots=[];
+  for(let i=0;i<3;i++){
+    const mat=new T.MeshBasicMaterial({color:['#668a92','#8477a8','#956c59'][i],transparent:true,opacity:.55,depthWrite:false});
+    const mesh=new T.Mesh(new T.SphereGeometry(.061,12,9),mat);
+    mesh.position.set((i-1)*.39,0,0);group.add(mesh);dots.push(mesh);
+  }
+  return {group,dots};
+}
+if(!window.AFRAME){document.querySelector('#aframe-fallback').style.display='flex';}
+else{
+/* ========================================================================
+   PORANNA POLANA — jasna, zamglona sceneria A-Frame.
+   Środowisko jest wyłącznie tłem. Nie dotykamy animacji i interakcji napisów.
+
+   Projekt: miękka polana z udeptaną trawą i delikatną mgłą.
+   Bez drzew na horyzoncie. Ścieżki kończą się wydeptanymi kręgami.
+   Ciemniejsze, zagęszczone cząstki pozwalają czytać napisy na jasnym tle.
+   Brak zewnętrznych tekstur i modeli. Powtarzalność przez ustalone ziarno.
+   ======================================================================== */
+
+const MEADOW = {
+  seed: 20261028,
+  quality: 'standard',   // 'light' dla słabszych urządzeń
+  grass: 25000,
+  flowers: 190,
+  skyRadius: 650,
+  paths: [
+    {width:2.8,points:[[0,14],[0,9],[0,3],[0,-4],[0,-11],[0,-18],[0,-23],[0,-30],[0,-38],[0,-46],[0,-53],[0,-62],[0,-71],[0,-80],[0,-89],[0,-98],[0,-106],[0,-112]]},
+    {width:2.1,points:[[0,-1],[-2.8,-2.5],[-5.0,-4],[-6,-5]]},
+    // Pięć wymiarów wokół doświadczania
+    {width:1.9,points:[[0,-19],[-4,-17],[-7,-16],[-10,-16]]},
+    {width:1.9,points:[[0,-19],[4,-17],[7,-16],[10,-16]]},
+    {width:1.9,points:[[0,-25],[-4,-27],[-7,-29],[-10,-29]]},
+    {width:1.9,points:[[0,-25],[4,-27],[7,-29],[10,-29]]},
+    {width:1.75,points:[[0,-30],[0,-32],[0,-34]]},
+    {width:2.1,points:[[0,-40],[-2.6,-41.8],[-4.5,-43],[-6,-44]]},
+    // Ścieżki do równorzędnych form prototypu
+    {width:1.9,points:[[0,-54],[-4,-56],[-7,-57],[-10,-57]]},
+    {width:1.9,points:[[0,-54],[4,-56],[7,-57],[10,-57]]},
+    {width:1.9,points:[[0,-63],[-4,-65],[-7,-67],[-10,-67]]},
+    {width:1.9,points:[[0,-63],[4,-65],[7,-67],[10,-67]]},
+    {width:1.9,points:[[0,-72],[-4,-74],[-7,-77],[-10,-77]]},
+    {width:1.9,points:[[0,-72],[4,-74],[7,-77],[10,-77]]},
+    {width:2.1,points:[[0,-90],[3,-91],[6,-94]]}
+  ]
+};
+
+// Delikatna, proceduralna przyroda. Zmiany tych wartości nie wpływają na treści ani nawigację.
+const NATURE = {
+  enabled: true,
+  windStrength: 1.0,         // 0 = bez podmuchów; 1 = subtelnie; 1.5 = mocniej
+  responseStrength: 0.9,     // reakcja roślin na bliskość spacerującego użytkownika
+  responseRadius: 2.7,       // zasięg odchylenia trawy w metrach sceny
+  flowerCount: 490,         // liczba kępek z kwiatami; zmniejsza się przy jakości 'light'
+  seedCount: 175,           // drobne nasiona/pylki unoszone przez wiatr
+  movingShadows: true,      // bardzo delikatne, powolne cienie na murawie
+  slowLight: true           // subtelny rytm oświetlenia poranka
+};
+
+function meadowDistanceToPaths(x,z) {
+  let nearest=1e6,halfWidth=0;
+  for(const path of MEADOW.paths){
+    for(let i=0;i<path.points.length-1;i++){
+      const a=path.points[i],b=path.points[i+1], vx=b[0]-a[0],vz=b[1]-a[1],den=vx*vx+vz*vz;
+      const t=clamp(((x-a[0])*vx+(z-a[1])*vz)/den,0,1);
+      const d=Math.hypot(x-a[0]-t*vx,z-a[1]-t*vz);
+      if(d<nearest){nearest=d;halfWidth=path.width*.5;}
+    }
+  }
+  return {distance:nearest,edge:nearest-halfWidth};
+}
+function makeMeadowGroundTexture(T){
+  const rng=seeded(321771),c=document.createElement('canvas');c.width=512;c.height=512;
+  const ctx=c.getContext('2d');ctx.fillStyle='#95a98a';ctx.fillRect(0,0,512,512);
+  for(let i=0;i<54000;i++){
+    const x=rng()*512,y=rng()*512,l=4+rng()*16;
+    const a=.025+rng()*.07;ctx.strokeStyle=rng()>.55?`rgba(201,216,183,${a})`:`rgba(103,126,91,${a})`;
+    ctx.lineWidth=.45+rng()*.85;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rng()-.5)*2.5,y-l*.16);ctx.stroke();
+  }
+  const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(46,46);
+  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex;
+}
+function makeMeadowPathTexture(T){
+  const rng=seeded(9294),c=document.createElement('canvas');c.width=256;c.height=1024;
+  const ctx=c.getContext('2d');ctx.clearRect(0,0,256,1024);
+  for(let y=0;y<1024;y+=2){for(let x=0;x<256;x+=2){
+    const u=Math.abs(x/255-.5)*2;
+    const edge=clamp((1-u)/.43,0,1);const irregular=.83+.17*Math.sin(x*.16+y*.022);
+    if(rng()>edge*irregular)continue;
+    const a=(.10+.18*rng())*Math.pow(edge,.6);
+    ctx.fillStyle=rng()>.53?`rgba(156,160,113,${a})`:`rgba(109,129,93,${a})`;
+    ctx.fillRect(x,y,2+rng()*4,1+rng()*4);
+  }}
+  for(let i=0;i<3300;i++){
+    let x=40+rng()*176,y=rng()*1024,a=.05+rng()*.12;
+    ctx.strokeStyle=`rgba(209,214,167,${a})`;ctx.lineWidth=.5;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rng()-.5)*8,y+(rng()-.5)*6);ctx.stroke();
+  }
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
+  t.wrapS=T.ClampToEdgeWrapping;t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;
+}
+
+const MEADOW_SKY_VERTEX=`varying vec3 vDir;
+  void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const MEADOW_SKY_FRAGMENT=`varying vec3 vDir;
+  void main(){float h=max(-.18,min(1.,vDir.y));
+  vec3 zenith=vec3(.79,.86,.89);vec3 mid=vec3(.87,.92,.92);vec3 horizon=vec3(.95,.97,.94);
+  float k=smoothstep(-.09,.34,h);vec3 col=mix(horizon,mid,k);
+  col=mix(col,zenith,smoothstep(.35,.95,h));
+  col+=vec3(.03,.025,.015)*exp(-pow((h-.12)*6.3,2.));
+  gl_FragColor=vec4(col,1.);}`;
+const MEADOW_GRASS_VS=`uniform float uTime;
+  uniform vec3 uViewer;
+  uniform float uWind;
+  uniform float uResponse;
+  uniform float uRadius;
+  attribute vec3 aOffset;attribute vec4 aSpec;
+  varying vec3 vCol;varying float vFade;varying float vTip;
+  void main(){
+    vec3 p=position;
+    float a=aSpec.w*6.2831853,ca=cos(a),sa=sin(a);
+    float x=p.x*aSpec.y,z=p.z*aSpec.y;
+    vec3 world=vec3(aOffset.x+x*ca-z*sa, aOffset.y+p.y*aSpec.x, aOffset.z+x*sa+z*ca);
+    // Przemieszczające się szerokie podmuchy, zamiast jednakowej sinusoidy każdej trawy.
+    float wave=sin(aOffset.x*.092+aOffset.z*.064-uTime*.58);
+    float wave2=sin(aOffset.x*.045-aOffset.z*.115-uTime*.37+1.6);
+    float gust=.50+.24*wave+.15*wave2;
+    vec2 wind=vec2(.65,.46)*(.11*gust+.025*sin(uTime*1.1+a))*uWind;
+    // Kontakt z użytkownikiem: odchylenie w bok, nie wyrywanie źdźbeł z ziemi.
+    vec2 away=aOffset.xz-uViewer.xz;
+    float distanceToUser=length(away);
+    float vicinity=1.-smoothstep(.38,max(.55,uRadius),distanceToUser);
+    vec2 awayDir=away/max(distanceToUser,.26);
+    vec2 reaction=awayDir*(.21*uResponse*vicinity);
+    world.xz+=pow(p.y,1.85)*(wind+reaction);
+    float tone=aSpec.z;
+    vec3 low=mix(vec3(.39,.50,.34),vec3(.47,.58,.40),tone);
+    vec3 high=mix(vec3(.60,.68,.52),vec3(.74,.79,.61),tone);
+    vCol=mix(low,high,p.y*.68);
+    float d=abs(world.x);
+    vFade=1.-smoothstep(30.,48.,d);
+    vTip=p.y;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(world,1.);
+  }`;
+const MEADOW_GRASS_FS=`varying vec3 vCol;varying float vFade;varying float vTip;
+  void main(){float a=(.62+.32*vTip)*vFade;if(a<.07)discard;
+    gl_FragColor=vec4(vCol,a);
+  }`;
+function makeMeadowGrass(T,rand){
+  const max=MEADOW.quality==='light'?9000:MEADOW.grass;
+  const base=new T.BufferGeometry();
+  base.setAttribute('position',new T.Float32BufferAttribute([
+    -.5,0,0, .5,0,0, 0,1,0,
+    0,0,-.5, 0,0,.5, 0,1,0
+  ],3));
+  const geo=new T.InstancedBufferGeometry();geo.setAttribute('position',base.getAttribute('position'));
+  const offset=new Float32Array(max*3),spec=new Float32Array(max*4);let used=0;
+  for(let attempt=0;attempt<max*2.0&&used<max;attempt++){
+    const x=(rand()-.5)*86,z=25-rand()*165;
+    const dist=meadowDistanceToPaths(x,z);
+    const onTrail=dist.edge<.2;
+    if(onTrail&&rand()>.34)continue;
+    const inClearing=ALL_ZONES.some(zone=>
+      Math.hypot(x-zone.pos[0],z-zone.pos[2])<clearingRadius(zone)*.83);
+    if(inClearing&&rand()>.25)continue;
+    const i=used++;offset[3*i]=x;offset[3*i+1]=-.095;offset[3*i+2]=z;
+    const flattened=onTrail||inClearing;
+    const h=flattened?.033+rand()*.072:.14+Math.pow(rand(),.85)*.22;
+    spec[4*i]=h;spec[4*i+1]=.016+rand()*.042;
+    spec[4*i+2]=(flattened?.26:.12)+rand()*.8;
+    spec[4*i+3]=rand();
+  }
+  geo.setAttribute('aOffset',new T.InstancedBufferAttribute(offset.slice(0,used*3),3));
+  geo.setAttribute('aSpec',new T.InstancedBufferAttribute(spec.slice(0,used*4),4));
+  geo.instanceCount=used;geo.computeBoundingSphere();
+  const mat=new T.ShaderMaterial({uniforms:{uTime:{value:0},uViewer:{value:new T.Vector3(1000,0,1000)},uWind:{value:NATURE.enabled?NATURE.windStrength:0},uResponse:{value:NATURE.enabled?NATURE.responseStrength:0},uRadius:{value:NATURE.responseRadius}},vertexShader:MEADOW_GRASS_VS,
+    fragmentShader:MEADOW_GRASS_FS,transparent:true,depthWrite:false,side:T.DoubleSide});
+  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;
+  mesh.renderOrder=-3; // źdźbła w tle, nigdy na tekstowych tablicach
+  return mesh;
+}
+// Naturalne, jasne zakończenia ścieżek. Jeden współdzielony teksturowany krąg
+// pod KAŻDYM napisem — również wtedy, gdy szlak prowadzi dalej przez PRACOWNIĘ.
+function clearingRadius(item){
+  if(item.kind==='studio')return 3.45;
+  if(item.kind==='core')return 3.15;
+  if(item.kind==='satellite')return 2.3;
+  return 3.05;
+}
+function makeMeadowClearingTexture(T){
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
+  const ctx=canvas.getContext('2d');const rand=seeded(744201);
+  ctx.clearRect(0,0,512,512);
+  // Jaśniejsza, przygnieciona trawa; bez twardej kolistej krawędzi.
+  const grad=ctx.createRadialGradient(256,256,24,256,256,251);
+  grad.addColorStop(0,'rgba(210,213,162,.67)');
+  grad.addColorStop(.42,'rgba(198,207,153,.65)');
+  grad.addColorStop(.67,'rgba(195,204,153,.53)');
+  grad.addColorStop(.84,'rgba(188,200,149,.25)');
+  grad.addColorStop(1,'rgba(188,200,149,0)');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,512,512);
+  // Rzadkie, krótkie źdźbła leżące w różnych kierunkach.
+  for(let i=0;i<13000;i++){
+    const x=rand()*512,y=rand()*512;
+    const r=Math.hypot(x-256,y-256)/251;
+    if(r>=.98)continue;
+    const feather=Math.min(1,Math.max(0,(.98-r)/.24));
+    const alpha=(.018+rand()*.075)*feather;
+    ctx.strokeStyle=rand()>.50?`rgba(112,142,93,${alpha})`:`rgba(231,233,186,${alpha})`;
+    ctx.lineWidth=.5+rand()*.9;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+2+rand()*5,y+(rand()-.5)*2);ctx.stroke();
+  }
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+  return tex;
+}
+function makePracticeClearingTexture(T){
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
+  const ctx=canvas.getContext('2d');const rand=seeded(944201);
+  ctx.clearRect(0,0,512,512);
+  const grad=ctx.createRadialGradient(256,256,20,256,256,252);
+  grad.addColorStop(0,'rgba(228,214,168,.78)');
+  grad.addColorStop(.34,'rgba(215,201,146,.74)');
+  grad.addColorStop(.63,'rgba(198,190,133,.54)');
+  grad.addColorStop(.82,'rgba(191,183,129,.24)');
+  grad.addColorStop(1,'rgba(191,183,129,0)');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,512,512);
+  for(let i=0;i<16000;i++){
+    const x=rand()*512,y=rand()*512;
+    const r=Math.hypot(x-256,y-256)/252;
+    if(r>=.99)continue;
+    const feather=Math.min(1,Math.max(0,(.99-r)/.22));
+    const alpha=(.022+rand()*.092)*feather;
+    const warm=rand();
+    ctx.strokeStyle=warm>.72?`rgba(150,132,73,${alpha})`:warm>.38?`rgba(203,189,126,${alpha})`:`rgba(240,230,187,${alpha})`;
+    ctx.lineWidth=.55+rand()*1.2;
+    const len=3+rand()*7, ang=(rand()-.5)*.9;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(ang)*len,y+Math.sin(ang)*len);ctx.stroke();
+  }
+  // Subtelne ozdobne kępki przy obrzeżach wyspy.
+  for(let i=0;i<120;i++){
+    const a=rand()*Math.PI*2, rr=128+rand()*100;
+    const cx=256+Math.cos(a)*rr, cy=256+Math.sin(a)*rr;
+    const size=5+rand()*10;
+    ctx.fillStyle=rand()>.5?'rgba(202,177,102,.12)':'rgba(182,160,90,.09)';
+    ctx.beginPath();ctx.ellipse(cx,cy,size,size*.62,rand()*Math.PI,0,Math.PI*2);ctx.fill();
+  }
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+  return tex;
+}
+function makeMeadowClearing(T,item,texture,practiceTexture){
+  const radius=clearingRadius(item);
+  const chosen=item.kind==='example'?practiceTexture:texture;
+  const opacity=item.kind==='example'?.96:.93;
+  const geo=new T.CircleGeometry(radius,80);
+  const mat=new T.MeshBasicMaterial({map:chosen,transparent:true,opacity,
+    side:T.DoubleSide,depthWrite:false,depthTest:true,polygonOffset:true,polygonOffsetFactor:-2});
+  const pad=new T.Mesh(geo,mat);
+  pad.position.set(item.pos[0],-.080,item.pos[2]);
+  pad.rotation.x=-Math.PI/2;
+  pad.rotation.z=(item.pos[0]*.04+item.pos[2]*.015);
+  pad.renderOrder=-5;
+  return pad;
+}
+
+function makeMeadowPathMesh(T,path,tex,rand){
+  const coords=path.points.map(p=>new T.Vector3(p[0],-.083,p[1]));
+  const curve=new T.CatmullRomCurve3(coords,false,'catmullrom',.36);
+  const n=path.points.length*22,positions=[],uvs=[],indices=[];
+  for(let i=0;i<=n;i++){
+    const t=i/n,p=curve.getPoint(t),tan=curve.getTangent(t);
+    const nx=-tan.z,nz=tan.x;
+    const waviness=.07*Math.sin(t*32+path.width*3)+.025*Math.cos(t*83);
+    const w=(path.width+waviness)*.5;
+    for(const side of [-1,1]){
+      positions.push(p.x+nx*w*side,-.083,p.z+nz*w*side);
+      uvs.push(side===-1?0:1,t*path.points.length*.57);
+    }
+    if(i<n){const j=i*2;indices.push(j,j+2,j+1, j+1,j+2,j+3);}
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
+  const mat=new T.MeshBasicMaterial({map:tex,transparent:true,opacity:.88,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1});
+  const mesh=new T.Mesh(geo,mat);mesh.renderOrder=-6;
+  return mesh;
+}
+function makeMeadowSun(T){
+  const group=new T.Group();group.position.set(-35,26,-86);
+  const sun=new T.Mesh(new T.SphereGeometry(2.1,24,16),new T.MeshBasicMaterial({color:'#f5ead1',fog:false}));
+  group.add(sun);
+  const cv=document.createElement('canvas');cv.width=cv.height=256;const ctx=cv.getContext('2d');
+  const grad=ctx.createRadialGradient(128,128,3,128,128,127);
+  grad.addColorStop(0,'rgba(255,243,214,.40)');grad.addColorStop(.12,'rgba(244,226,182,.24)');
+  grad.addColorStop(.34,'rgba(221,208,169,.10)');grad.addColorStop(1,'rgba(199,189,162,0)');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,256,256);
+  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;
+  const halo=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));
+  halo.scale.set(34,34,1);halo.position.z=.1;group.add(halo);
+  return group;
+}
+// Niskie rośliny i kwiaty jako jedna instancjonowana geometria; żadnych osobnych animowanych obiektów.
+const BOTANICAL_VS=`uniform float uTime;
+  uniform vec3 uViewer;
+  uniform float uWind;
+  uniform float uResponse;
+  uniform float uRadius;
+  attribute vec3 aOrigin;
+  attribute vec4 aGrowth;
+  attribute vec3 color;
+  varying vec3 vColor;
+  varying float vFade;
+  void main(){
+    float ang=aGrowth.w*6.2831853;
+    float cs=cos(ang),sn=sin(ang);
+    vec3 local=vec3(position.x*aGrowth.y,position.y*aGrowth.x,position.z*aGrowth.y);
+    vec3 w=vec3(aOrigin.x+local.x*cs-local.z*sn,aOrigin.y+local.y,aOrigin.z+local.x*sn+local.z*cs);
+    float wave=sin(aOrigin.x*.10+aOrigin.z*.082-uTime*.57+ang);
+    float wave2=cos(aOrigin.z*.17-aOrigin.x*.06-uTime*.38);
+    vec2 breeze=vec2(.64,.42)*(.064+.032*wave+.016*wave2)*uWind;
+    vec2 diff=aOrigin.xz-uViewer.xz;
+    float d=length(diff);
+    float close=1.-smoothstep(.48,max(.55,uRadius),d);
+    vec2 repel=(diff/max(d,.3))*.11*close*uResponse;
+    w.xz+=pow(clamp(position.y,0.,1.4),1.35)*(breeze+repel);
+    vFade=1.-smoothstep(27.,48.,abs(w.x));
+    vec3 verdant=vec3(.36,.44,.28);
+    vec3 warm=vec3(.72,.60,.38);
+    vec3 petals=mix(color,mix(color,warm,.45),aGrowth.z);
+    vColor=mix(petals,verdant,(1.-step(.5,position.y))*.12);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
+  }`;
+const BOTANICAL_FS=`varying vec3 vColor;varying float vFade;
+  void main(){float alpha=.94*vFade;if(alpha<.04)discard;gl_FragColor=vec4(vColor,alpha);}`;
+function makeMeadowBotanicals(T,rand){
+  const max=MEADOW.quality==='light'?Math.min(190,NATURE.flowerCount):NATURE.flowerCount;
+  const verts=[],colors=[];
+  function tri(a,b,c,co){for(const v of [a,b,c]){verts.push(...v);colors.push(...co);}}
+  function quad(a,b,c,d,co){tri(a,b,c,co);tri(a,c,d,co);}
+  // Dwie skrzyżowane łodygi z wąskimi źdźbłami.
+  const stem=[.39,.51,.34],stemBright=[.47,.56,.36];
+  quad([-.026,0,0],[.026,0,0],[.010,.98,0],[-.010,.98,0],stem);
+  quad([0,0,-.021],[0,0,.021],[0,.98,.009],[0,.98,-.009],stemBright);
+  // Dwa smukłe listki nadają organiczny zarys także z bliska.
+  tri([0,.30,0],[-.14,.47,.03],[0,.59,0],stem);
+  tri([0,.36,0],[.14,.55,-.02],[0,.65,0],stemBright);
+  // Dwie krzyżujące się korony, z pięcioma drobnymi płatkami każda.
+  const petalColors=[[.83,.77,.62],[.77,.76,.68],[.83,.71,.67],[.78,.73,.60]];
+  for(let plane=0;plane<2;plane++){
+    for(let i=0;i<5;i++){
+      const a=i/5*Math.PI*2+.32;
+      const ux=Math.cos(a),uy=Math.sin(a);
+      const center=[0,1,0];
+      const tip=[ux*.115,1+uy*.095,0];
+      const width=.043;
+      const p1=[ux*.060-uy*width,1+uy*.05+ux*width,0];
+      const p2=[ux*.060+uy*width,1+uy*.05-ux*width,0];
+      const tx=v=>plane===0?v:[v[2],v[1],v[0]];
+      tri(tx(center),tx(p1),tx(tip),petalColors[i%4]);
+      tri(tx(center),tx(tip),tx(p2),petalColors[i%4]);
+    }
+  }
+  // Oś kwiatu / pylnik.
+  tri([-.023,1.00,.018],[.023,1.00,.018],[0,1.04,.018],[.73,.61,.41]);
+  tri([-.023,1.00,-.018],[.023,1.00,-.018],[0,1.04,-.018],[.73,.61,.41]);
+  const base=new T.BufferGeometry();
+  base.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+  base.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  const geo=new T.InstancedBufferGeometry();
+  geo.setAttribute('position',base.getAttribute('position'));
+  geo.setAttribute('color',base.getAttribute('color'));
+  const roots=new Float32Array(max*3),growth=new Float32Array(max*4);let used=0;
+  for(let tries=0;tries<max*16&&used<max;tries++){
+    let x,z,practice=false;
+    if(rand()<.68){
+      const zone=XR_EXAMPLES[Math.floor(rand()*XR_EXAMPLES.length)];
+      const r=2.15+rand()*2.75,ang=rand()*Math.PI*2;
+      x=zone.pos[0]+Math.cos(ang)*r; z=zone.pos[2]+Math.sin(ang)*r;
+      practice=true;
+    }else{
+      x=(rand()-.5)*78;z=18-rand()*151;
+    }
+    if(meadowDistanceToPaths(x,z).edge < (practice?.48:.76))continue;
+    if(ALL_ZONES.some(zone=>Math.hypot(x-zone.pos[0],z-zone.pos[2])<clearingRadius(zone)*.91))continue;
+    const i=used++;
+    roots[i*3]=x;roots[i*3+1]=-.09;roots[i*3+2]=z;
+    growth[i*4]=practice?.26+rand()*.23:.20+rand()*.24;
+    growth[i*4+1]=practice?.82+rand()*.40:.65+rand()*.48;
+    growth[i*4+2]=practice?1:rand()*.45;
+    growth[i*4+3]=rand();
+  }
+  geo.setAttribute('aOrigin',new T.InstancedBufferAttribute(roots.slice(0,used*3),3));
+  geo.setAttribute('aGrowth',new T.InstancedBufferAttribute(growth.slice(0,used*4),4));
+  geo.instanceCount=used;
+  const mat=new T.ShaderMaterial({uniforms:{uTime:{value:0},uViewer:{value:new T.Vector3(1000,0,1000)},uWind:{value:NATURE.enabled?NATURE.windStrength:0},uResponse:{value:NATURE.enabled?NATURE.responseStrength:0},uRadius:{value:NATURE.responseRadius}},vertexShader:BOTANICAL_VS,fragmentShader:BOTANICAL_FS,side:T.DoubleSide,transparent:true,depthWrite:false,depthTest:true});
+  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.renderOrder=-2;
+  return mesh;
+}
+
+// Delikatne nasiona unoszone przez wiatr. GPU animuje je niezależnie od punktów napisów.
+const MEADOW_SEEDS_VS=`uniform float uTime;uniform vec3 uViewer;uniform float uWind;
+  uniform float uResponse;uniform float uRadius;uniform float uPixelRatio;
+  attribute float aPhase;
+  varying float vFade;
+  void main(){
+    float t=uTime*(.12+fract(aPhase*4.2)*.10)+aPhase*7.0;
+    vec3 w=position;
+    w.y=.35+mod(t*.55+position.y,1.75);
+    w.x+=sin(t*.72+position.z*.2)*.42+uWind*t*.07;
+    w.z+=cos(t*.65+position.x*.17)*.34+uWind*t*.045;
+    vec2 diff=w.xz-uViewer.xz;float d=length(diff);
+    float close=1.-smoothstep(.45,max(.6,uRadius+1.),d);
+    w.xz+=diff/max(.25,d)*close*.7*uResponse;
+    w.y+=close*.13*uResponse;
+    vec4 mv=modelViewMatrix*vec4(w,1.);
+    gl_Position=projectionMatrix*mv;
+    gl_PointSize=clamp(12.*uPixelRatio/max(1.5,-mv.z),1.,4.8);
+    float spread=1.-smoothstep(16.,32.,abs(w.x-uViewer.x));
+    vFade=spread*(.55+.45*sin(aPhase*31.+uTime*.22));
+  }`;
+const MEADOW_SEEDS_FS=`varying float vFade;
+  void main(){vec2 xy=gl_PointCoord-.5;
+    float a=exp(-dot(xy,xy)*19.)*.42*vFade;
+    if(a<.018)discard;
+    gl_FragColor=vec4(.54,.46,.32,a);
+  }`;
+function makeMeadowSeeds(T,rand){
+  const count=MEADOW.quality==='light'?Math.min(65,NATURE.seedCount):NATURE.seedCount;
+  const positions=new Float32Array(count*3),phases=new Float32Array(count);
+  const centers=[[0,-9],[-8,-18],[9,-32],[0,-50],[9,-68],[-8,-91],[2,-108],[-14,-39],[18,-77]];
+  for(let i=0;i<count;i++){
+    const c=centers[i%centers.length],x=c[0]+(rand()-.5)*10,z=c[1]+(rand()-.5)*14;
+    positions[i*3]=x;positions[i*3+1]=rand()*1.75;positions[i*3+2]=z;phases[i]=rand();
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3));geo.setAttribute('aPhase',new T.BufferAttribute(phases,1));
+  const mat=new T.ShaderMaterial({uniforms:{uTime:{value:0},uViewer:{value:new T.Vector3(1000,0,1000)},uWind:{value:NATURE.enabled?NATURE.windStrength:0},uResponse:{value:NATURE.enabled?NATURE.responseStrength:0},uRadius:{value:NATURE.responseRadius},uPixelRatio:{value:Math.min(devicePixelRatio||1,2)}},vertexShader:MEADOW_SEEDS_VS,fragmentShader:MEADOW_SEEDS_FS,transparent:true,depthWrite:false,depthTest:true,blending:T.NormalBlending});
+  const mesh=new T.Points(geo,mat);mesh.frustumCulled=false;mesh.renderOrder=-1;return mesh;
+}
+
+// Powolne, ruchome pasma cienia na gruncie (nie przy napisach).
+const CLOUD_SHADOW_VS=`varying vec2 vWorld;
+  void main(){vWorld=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const CLOUD_SHADOW_FS=`uniform float uTime;varying vec2 vWorld;
+  void main(){
+    float f=sin(vWorld.x*.041+vWorld.y*.028+uTime*.020);
+    float g=sin(vWorld.x*.023-vWorld.y*.055-uTime*.015+1.8);
+    float h=sin(vWorld.x*.067+vWorld.y*.022+uTime*.013);
+    float mask=smoothstep(.22,.80,.52*f+.31*g+.22*h);
+    gl_FragColor=vec4(.26,.32,.25,mask*.070);
+  }`;
+function makeCloudShadow(T){
+  const geo=new T.PlaneGeometry(205,205);
+  const mat=new T.ShaderMaterial({uniforms:{uTime:{value:0}},vertexShader:CLOUD_SHADOW_VS,fragmentShader:CLOUD_SHADOW_FS,transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide});
+  const mesh=new T.Mesh(geo,mat);mesh.rotation.x=-Math.PI/2;mesh.position.set(0,-.095,-48);mesh.renderOrder=-9;
+  return mesh;
+}
+
+// Wyspy praktyki odróżniają się cieplejszą roślinnością i niskimi drewnianymi podestami.
+// Nie powstaje osobna ścieżka: z głównej trasy schodzi się przez trawę.
+function makePracticeDecks(T){
+  const group=new T.Group();
+  const plankTexCanvas=document.createElement('canvas');plankTexCanvas.width=512;plankTexCanvas.height=512;
+  const pc=plankTexCanvas.getContext('2d');
+  const prand=seeded(61024);
+  const g=pc.createLinearGradient(0,0,512,512);g.addColorStop(0,'#d4b186');g.addColorStop(.5,'#be9469');g.addColorStop(1,'#a77852');
+  pc.fillStyle=g;pc.fillRect(0,0,512,512);
+  for(let i=0;i<6;i++){
+    const x=i*85+10; pc.fillStyle=i%2?'rgba(128,87,55,.18)':'rgba(245,223,188,.12)'; pc.fillRect(x,0,64,512);
+  }
+  for(let i=0;i<3400;i++){
+    const x=prand()*512,y=prand()*512,a=.03+prand()*.08;
+    pc.strokeStyle=`rgba(101,63,40,${a})`;pc.lineWidth=.6+prand()*1.1;
+    pc.beginPath();pc.moveTo(x,y);pc.lineTo(x+6+prand()*16,y+(prand()-.5)*8);pc.stroke();
+  }
+  for(let i=0;i<7;i++){pc.fillStyle='rgba(104,70,46,.2)';pc.fillRect(i*73+5,0,2,512);}  
+  const woodTex=new T.CanvasTexture(plankTexCanvas);woodTex.colorSpace=T.SRGBColorSpace;woodTex.wrapS=woodTex.wrapT=T.RepeatWrapping;woodTex.repeat.set(1.2,1.2);
+  const deckTopMat=new T.MeshLambertMaterial({map:woodTex,color:'#f2ddbf'});
+  const deckSideMat=new T.MeshLambertMaterial({color:'#9f7554'});
+  const deckGeo=new T.CylinderGeometry(1.3,1.38,.17,28,1,false);
+  const trimGeo=new T.TorusGeometry(1.32,.035,12,42);
+  const trimMat=new T.MeshLambertMaterial({color:'#8d5f43'});
+  const tuftGeo=new T.ConeGeometry(.06,.42,5);
+  XR_EXAMPLES.forEach((item,i)=>{
+    const rng=seeded(820+i*131), island=new T.Group();island.position.set(item.pos[0],0,item.pos[2]);
+    const deck=new T.Mesh(deckGeo,[deckSideMat.clone(),deckTopMat.clone(),deckSideMat.clone()]);
+    deck.position.set(0,.028,0);deck.scale.set(1.0+.08*rng(),1,0.82+.12*rng());deck.rotation.y=rng()*Math.PI;
+    island.add(deck);
+    const trim=new T.Mesh(trimGeo,trimMat.clone());trim.rotation.x=Math.PI/2;trim.position.y=.116;trim.scale.set(deck.scale.x,deck.scale.z,1);island.add(trim);
+    const warmRing=new T.Mesh(new T.RingGeometry(1.95,2.04,64),new T.MeshBasicMaterial({color:'#b3825d',transparent:true,opacity:.30,side:T.DoubleSide,depthWrite:false}));
+    warmRing.rotation.x=-Math.PI/2;warmRing.position.y=-.069;warmRing.renderOrder=-2;island.add(warmRing);
+    const tuftMats=['#cfba7b','#c7a975','#b79b63','#d8c894'].map(c=>new T.MeshBasicMaterial({color:c}));
+    for(let k=0;k<20;k++){
+      const t=new T.Mesh(tuftGeo,tuftMats[k%tuftMats.length].clone());
+      const ang=(k/20)*Math.PI*2 + (rng()-.5)*.24, rr=1.58+rng()*.54;
+      t.position.set(Math.cos(ang)*rr,.12,Math.sin(ang)*rr);
+      t.scale.set(.72+rng()*.52,1.0+rng()*.42,.72+rng()*.52);
+      t.rotation.y=rng()*Math.PI;
+      island.add(t);
+    }
+    group.add(island);
+    const tufts=new T.Group();
+    for(let k=0;k<28;k++){
+      const m=new T.Mesh(tuftGeo,tuftMats[k%tuftMats.length].clone());
+      const ang=rng()*Math.PI*2, rr=1.4+rng()*1.05;
+      m.position.set(item.pos[0]+Math.cos(ang)*rr,.12,item.pos[2]+Math.sin(ang)*rr);
+      m.scale.set(.7+rng()*.55,1.0+rng()*.45,.7+rng()*.55);m.rotation.y=rng()*Math.PI;
+      tufts.add(m);
+    }
+    group.add(tufts);
+  });
+  return group;
+}
+
+AFRAME.registerComponent('august-meadow',{
+  init:function(){
+    const T=AFRAME.THREE,rand=seeded(MEADOW.seed);this.parts=[];this.grass=null;
+    const add=obj=>{this.el.object3D.add(obj);this.parts.push(obj);return obj;};
+    const sky=new T.Mesh(new T.SphereGeometry(MEADOW.skyRadius,36,22),new T.ShaderMaterial({
+      vertexShader:MEADOW_SKY_VERTEX,fragmentShader:MEADOW_SKY_FRAGMENT,side:T.BackSide,depthWrite:false,fog:false}));
+    sky.frustumCulled=false;add(sky);
+    const ground=new T.Mesh(new T.PlaneGeometry(800,800),new T.MeshLambertMaterial({
+      color:'#a0b192',map:makeMeadowGroundTexture(T),side:T.DoubleSide,roughness:1}));
+    ground.rotation.x=-Math.PI/2;ground.position.set(0,-.10,-48);add(ground);
+    const tex=makeMeadowPathTexture(T);
+    for(const path of MEADOW.paths)add(makeMeadowPathMesh(T,path,tex,rand));
+    const clearingTexture=makeMeadowClearingTexture(T);
+    const practiceClearingTexture=makePracticeClearingTexture(T);
+    for(const zone of ALL_ZONES)add(makeMeadowClearing(T,zone,clearingTexture,practiceClearingTexture));
+    this.grass=add(makeMeadowGrass(T,rand));
+    add(makePracticeDecks(T));
+    this.botanicals=NATURE.enabled&&NATURE.flowerCount>0?add(makeMeadowBotanicals(T,rand)):null;
+    this.seeds=NATURE.enabled&&NATURE.seedCount>0?add(makeMeadowSeeds(T,rand)):null;
+    this.cloudShadow=NATURE.enabled&&NATURE.movingShadows?add(makeCloudShadow(T)):null;
+    // Horyzont bez drzew; pozostają niebo i odległościowa mgła A-Frame.
+    this.sun=add(makeMeadowSun(T));
+    this.rig=document.querySelector('#rig')?.object3D;
+    this.viewerSmooth=new T.Vector3(1000,0,1000);
+    this.mainLight=document.querySelector('#meadow-sunlight')?.getObject3D('light')||null;
+    this.hemisphere=document.querySelector('#meadow-ambientlight')?.getObject3D('light')||null;
+  },
+  tick:function(time,delta){
+    if(document.hidden)return;
+    const t=time/1000,dt=Math.min(.06,Math.max(0,delta/1000));
+    if(!this.rig)this.rig=document.querySelector('#rig')?.object3D;
+    if(this.rig){
+      const p=this.rig.position;
+      if(this.viewerSmooth.x>900)this.viewerSmooth.copy(p);
+      else this.viewerSmooth.lerp(p,1.-Math.exp(-dt*8.));
+    }
+    for(const obj of [this.grass,this.botanicals,this.seeds]){
+      if(!obj)continue;
+      obj.material.uniforms.uTime.value=t;
+      obj.material.uniforms.uViewer.value.copy(this.viewerSmooth);
+    }
+    if(this.cloudShadow)this.cloudShadow.material.uniforms.uTime.value=t;
+    // Kilkuminutowy rytm światła: bez ostrych, ruchomych cieni na tablicach.
+    if(NATURE.enabled&&NATURE.slowLight){
+      if(!this.mainLight)this.mainLight=document.querySelector('#meadow-sunlight')?.getObject3D('light');
+      if(!this.hemisphere)this.hemisphere=document.querySelector('#meadow-ambientlight')?.getObject3D('light');
+      const a=Math.sin(t*.024),b=Math.sin(t*.013+1.25);
+      if(this.mainLight){
+        this.mainLight.intensity=.85*(.985+.035*a+.014*b);
+        this.mainLight.position.x=-36+2.6*Math.sin(t*.009);
+      }
+      if(this.hemisphere)this.hemisphere.intensity=1.08*(.99+.014*b);
+      const halo=this.sun?.children?.find(obj=>obj.isSprite);
+      if(halo)halo.material.opacity=.95+.05*Math.sin(t*.024+.4);
+    }
+  },
+  remove:function(){const seenGeometries=new Set(),seenMaterials=new Set(),seenTextures=new Set();
+    for(const obj of this.parts){this.el.object3D.remove(obj);obj.traverse(n=>{
+      if(n.geometry&&!seenGeometries.has(n.geometry)){n.geometry.dispose();seenGeometries.add(n.geometry);}
+      const mats=n.material?(Array.isArray(n.material)?n.material:[n.material]):[];
+      for(const m of mats){if(seenMaterials.has(m))continue;seenMaterials.add(m);
+        if(m.map&&!seenTextures.has(m.map)){m.map.dispose();seenTextures.add(m.map);}m.dispose();}
+    });}
+  }
+});
+
+
+/* =====================================================================
+   KLUCZ PTAKÓW + SMUKŁA SARNA W ODDALI (MODEL GLB + REZERWOWY).
+   Bez kota i pozostałych zwierząt; bez dodatkowych plików.
+   Interwały w sekundach, animacja aktualizowana w tick A-Frame.
+   ===================================================================== */
+const WILDLIFE = {
+  enabled: true,
+  firstFlockAfter: 11,
+  flockNextRange: [52,81],
+  firstDeerAfter: new URLSearchParams(location.search).has('testSarna')?1.5:19,
+  deerNextRange: new URLSearchParams(location.search).has('testSarna')?[7,12]:[68,108],
+  deerFadeSeconds: 6.5,      // czas łagodnego rozmywania w mgle po przebiegnięciu głównej części trasy
+  deerFogDistance: 37,      // dodatkowy dystans w głąb polany podczas zanikania
+  quality: 'standard' // 'standard' / 'light' — tryb light ogranicza ptaki w kluczu
+};
+
+AFRAME.registerComponent('meadow-wildlife', {
+  init:function(){
+    const T=AFRAME.THREE;
+    this.T=T;this.active=WILDLIFE.enabled;
+    this.rng=seeded(783412);
+    this.time=0;this.nextFlock=WILDLIFE.firstFlockAfter;
+    this.rig=document.querySelector('#rig')?.object3D;
+    if(!this.active)return;
+    this.root=new T.Group();this.el.object3D.add(this.root);
+    this.sphere=new T.SphereGeometry(1,10,7);
+    this.cone=new T.ConeGeometry(1,1,6);
+    this.cylinder=new T.CylinderGeometry(1,1,1,7);
+    this.materials={
+      eye:new T.MeshBasicMaterial({color:'#202a2d'}),
+      crow:new T.MeshLambertMaterial({color:'#30383b',flatShading:true}),
+      crowWing:new T.MeshLambertMaterial({color:'#41494c',flatShading:true}),
+      beak:new T.MeshLambertMaterial({color:'#b69c67',flatShading:true}),
+      hoof:new T.MeshLambertMaterial({color:'#46433f',flatShading:true})
+    };
+    this.makeSkyFlock();
+    this.makeDeer();
+  },
+  part:function(parent,geometry,mat,x=0,y=0,z=0,sx=1,sy=1,sz=1){
+    const obj=new this.T.Mesh(geometry,mat);obj.position.set(x,y,z);obj.scale.set(sx,sy,sz);
+    obj.castShadow=false;obj.receiveShadow=false;parent.add(obj);return obj;
+  },
+  createBird:function(){
+    const T=this.T,M=this.materials;
+    const bodyMat=M.crow,wingMat=M.crowWing;
+    const group=new T.Group();
+    this.part(group,this.sphere,bodyMat,0,.035,0,.24,.16,.40);
+    this.part(group,this.sphere,bodyMat,0,.12,.32,.17,.17,.19);
+    const beak=this.part(group,this.cone,M.beak,0,.083,.50,.045,.10,.045);beak.rotation.x=Math.PI/2;
+    for(const x of [-.105,.105])this.part(group,this.sphere,M.eye,x,.15,.45,.019,.019,.015);
+    this.part(group,this.cone,bodyMat,0,.04,-.43,.16,.30,.15).rotation.x=-Math.PI/2;
+    const wings=[];
+    for(const sign of [-1,1]){
+      const pivot=new T.Group();pivot.position.set(.16*sign,.065,-.045);group.add(pivot);
+      this.part(pivot,this.sphere,wingMat,.29*sign,0,-.055,.39,.042,.17);
+      wings.push(pivot);
+    }
+    const legs=new T.Group();group.add(legs);
+    for(const x of [-.12,.12]){
+      this.part(legs,this.cylinder,M.hoof,x,-.17,.035,.017,.24,.017);
+      this.part(legs,this.sphere,M.hoof,x,-.30,.10,.047,.021,.082);
+    }
+    return {group,wings,legs};
+  },
+
+
+  makeSkyFlock:function(){
+    const T=this.T;
+    this.flock=new T.Group();this.root.add(this.flock);this.flock.visible=false;
+    const n=WILDLIFE.quality==='light'?7:11;
+    this.skyBirds=[];
+    for(let i=0;i<n;i++){
+      const b=this.createBird();b.legs.visible=false;b.group.scale.setScalar(.85);
+      const side=i===0?0:(i%2===1?-1:1);
+      const wing=i===0?0:Math.ceil(i/2);
+      b.group.position.set(-wing*2.05,(this.rng()-.5)*.40,side*wing*1.72);
+      b.group.rotation.y=Math.PI/2;
+      this.flock.add(b.group);this.skyBirds.push({...b,offset:this.rng()*2.2});
+    }
+    this.flockAge=0;this.flockDuration=17;this.flockZ=-34;
+  },
+
+  // Dwie warstwy: szczegółowy, animowany model GLB roe deer (CC0),
+  // a kiedy nie uda się pobrać zasobu — samodzielny model anatomiczny.
+  // Orientacja modelu: głowa ku +Z. Warstwa ruchu leży w zewnętrznym this.deer.
+  makeDeer:function(){
+    const T=this.T;
+    this.deer=new T.Group();this.deer.visible=false;this.root.add(this.deer);
+    this.deerFallback=new T.Group();this.deerFallback.scale.setScalar(.68);this.deer.add(this.deerFallback);
+    this.deerJoints={front:[],hind:[]};
+    const coat=new T.MeshStandardMaterial({color:'#a9784b',roughness:1,metalness:0,flatShading:false});
+    const coatDark=new T.MeshStandardMaterial({color:'#885b3b',roughness:1,metalness:0});
+    const coatHighlight=new T.MeshStandardMaterial({color:'#bd9165',roughness:1,metalness:0});
+    const cream=new T.MeshStandardMaterial({color:'#e4d7bf',roughness:1,metalness:0});
+    const rump=new T.MeshStandardMaterial({color:'#f0e5d1',roughness:1,metalness:0});
+    const hoof=new T.MeshStandardMaterial({color:'#2d2824',roughness:.92});
+    const eye=new T.MeshBasicMaterial({color:'#221e1b'});
+    const nose=new T.MeshStandardMaterial({color:'#332c2a',roughness:.88});
+    const innerEar=new T.MeshStandardMaterial({color:'#b57d71',roughness:1,side:T.DoubleSide});
+
+    const smoothMesh=(geom,mat,parent)=>{
+      geom.computeVertexNormals();const obj=new T.Mesh(geom,mat);
+      obj.castShadow=false;obj.receiveShadow=false;parent.add(obj);return obj;
+    };
+    // Przekroje płynnie interpolowanego tułowia, zamiast skalowanej kuli.
+    const loftZ=(sections,mat,parent,faces=16)=>{
+      const vertices=[],indices=[];
+      const smooth=[];
+      for(let j=0;j<sections.length-1;j++){
+        for(let k=0;k<4;k++){
+          const t=k/4,t2=t*t*(3-2*t);
+          const a=sections[j],b=sections[j+1];
+          smooth.push(a.map((v,q)=>v+(b[q]-v)*t2));
+        }
+      }smooth.push(sections[sections.length-1]);
+      for(const [z,y,x,w,h] of smooth){
+        for(let k=0;k<faces;k++){
+          const a=2*Math.PI*k/faces;
+          vertices.push(x+Math.cos(a)*w,y+Math.sin(a)*h,z);
+        }
+      }
+      for(let j=0;j<smooth.length-1;j++)for(let k=0;k<faces;k++){
+        const a=j*faces+k,b=j*faces+(k+1)%faces,c=(j+1)*faces+k,d=(j+1)*faces+(k+1)%faces;
+        indices.push(a,b,c, b,d,c);
+      }
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(indices);smoothMesh(g,mat,parent);return g;
+    };
+    // Łączone krzywoliniowo segmenty szyi.
+    const loftPath=(sections,mat,parent,faces=14)=>{
+      const verts=[],indices=[];const interpolated=[];
+      for(let j=0;j<sections.length-1;j++)for(let k=0;k<4;k++){
+        let t=k/4;t=t*t*(3-2*t);
+        interpolated.push(sections[j].map((v,q)=>v+(sections[j+1][q]-v)*t));
+      }
+      interpolated.push(sections[sections.length-1]);
+      for(let j=0;j<interpolated.length;j++){
+        const q=interpolated[j],prev=interpolated[Math.max(0,j-1)],next=interpolated[Math.min(interpolated.length-1,j+1)];
+        const dz=next[2]-prev[2],dy=next[1]-prev[1];const L=Math.max(.001,Math.hypot(dy,dz));
+        const ny=dz/L,nz=-dy/L;
+        for(let k=0;k<faces;k++){
+          const a=2*Math.PI*k/faces;
+          verts.push(q[0]+Math.cos(a)*q[3],q[1]+Math.sin(a)*q[4]*ny,q[2]+Math.sin(a)*q[4]*nz);
+        }
+      }
+      for(let j=0;j<interpolated.length-1;j++)for(let k=0;k<faces;k++){
+        const a=j*faces+k,b=j*faces+(k+1)%faces,c=(j+1)*faces+k,d=(j+1)*faces+(k+1)%faces;
+        indices.push(a,b,c,b,d,c);
+      }
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(indices);smoothMesh(g,mat,parent);return g;
+    };
+    // Zwinna sylwetka: wyżej w zadzie, wąska talia, zaznaczone łopatki.
+    loftZ([
+      [-.88,1.04,0,.02,.02],[-.72,1.02,0,.17,.19],[-.48,1.02,0,.225,.245],
+      [-.20,.99,0,.21,.22],[.10,.99,0,.195,.19],[.38,1.01,0,.22,.215],
+      [.61,1.06,0,.19,.24],[.78,1.10,0,.13,.16],[.86,1.12,0,.045,.06]
+    ],coat,this.deerFallback,20);
+    // Rozjaśniony dół brzucha.
+    const belly=this.part(this.deerFallback,this.sphere,cream,0,.85,.03,.175,.064,.56);
+    // Wysoka, wąska szyja, połączona z barkami.
+    loftPath([
+      [0,1.08,.61,.18,.18],[0,1.17,.73,.147,.175],[0,1.35,.86,.118,.145],
+      [0,1.54,.99,.102,.127],[0,1.62,1.06,.105,.11]
+    ],coat,this.deerFallback,16);
+    // Biała wstawka na piersi i podgardlu.
+    loftPath([[0,1.06,.83,.035,.038],[0,1.27,.91,.055,.060],[0,1.47,1.025,.045,.047]],cream,this.deerFallback,12);
+    // Mała, klinowata głowa i spiczasty pysk.
+    loftZ([[.95,1.635,0,.08,.105],[1.06,1.66,0,.155,.14],[1.19,1.665,0,.145,.119],
+           [1.32,1.61,0,.106,.075],[1.42,1.565,0,.056,.043],[1.47,1.555,0,.029,.022]],coatHighlight,this.deerFallback,16);
+    this.part(this.deerFallback,this.sphere,nose,0,1.547,1.46,.04,.027,.039);
+    for(const sign of [-1,1]){
+      this.part(this.deerFallback,this.sphere,eye,sign*.138,1.688,1.207,.018,.020,.023);
+      this.part(this.deerFallback,this.sphere,cream,sign*.16,1.693,1.198,.011,.008,.009);
+    }
+    const leaf=(x,ang,mat,parent,scale=1)=>{
+      const geom=new T.BufferGeometry();
+      const w=.083*scale,h=.235*scale,z=1.095;
+      const vert=new Float32Array([
+        x-.013,1.77,z, x-w,1.86,z-.015, x-.052,1.98,z-.04,
+        x,2.035,z-.08, x+.055,1.99,z-.025, x+w,1.865,z+.005,
+        x+.014,1.77,z, x,1.88,z+.045
+      ]);
+      geom.setAttribute('position',new T.BufferAttribute(vert,3));
+      geom.setIndex([0,1,7,1,2,7,2,3,7,3,4,7,4,5,7,5,6,7, 7,1,0,7,2,1,7,3,2,7,4,3,7,5,4,7,6,5]);
+      geom.computeVertexNormals();const ear=new T.Mesh(geom,mat);ear.rotation.z=ang;parent.add(ear);
+    };
+    leaf(-.145,.09,coat,this.deerFallback);leaf(.145,-.09,coat,this.deerFallback);
+    // Dyskretny jaśniejszy środek uszu.
+    for(const sign of [-1,1]){
+      const inside=this.part(this.deerFallback,this.sphere,innerEar,sign*.162,1.90,1.11,.043,.095,.013);
+      inside.rotation.z=-sign*.24;
+    }
+    // U sarny typowa jasna plama lustra, bez długiego ogona.
+    this.part(this.deerFallback,this.sphere,rump,0,1.04,-.80,.173,.155,.063);
+    this.part(this.deerFallback,this.sphere,cream,0,1.12,-.87,.08,.05,.08);
+    // Nogi o smukłych łydkach i stawach, z wyraźną pracą nadgarstków oraz skokowych.
+    function limbMesh(length,r0,r1,material,parent,bendZ=0){
+      const rings=6,faces=10,vertices=[],ind=[];
+      for(let j=0;j<rings;j++){
+        const u=j/(rings-1),y=-u*length;
+        let r=r0*(1-u)+r1*u;
+        r*=1+.09*Math.sin(u*Math.PI);
+        for(let k=0;k<faces;k++){
+          const a=k*Math.PI*2/faces;
+          vertices.push(Math.cos(a)*r,y,Math.sin(a)*r+(u*u)*bendZ);
+        }
+      }
+      for(let j=0;j<rings-1;j++)for(let k=0;k<faces;k++){
+        const a=j*faces+k,b=j*faces+(k+1)%faces,c=(j+1)*faces+k,d=(j+1)*faces+(k+1)%faces;
+        ind.push(a,c,b,b,c,d);
+      }
+      const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setIndex(ind);
+      geo.computeVertexNormals();const mesh=new T.Mesh(geo,material);parent.add(mesh);return mesh;
+    }
+    const poses=[[-.165,1.00,.55,false],[.165,1.00,.55,false],[-.18,1.05,-.62,true],[.18,1.05,-.62,true]];
+    poses.forEach(([x,y,z,hind],i)=>{
+      const hip=new T.Group();hip.position.set(x,y,z);this.deerFallback.add(hip);
+      const upper=limbMesh(hind?.49:.47,hind?.13:.105,hind?.075:.068,coat,hip,hind?.07:.02);
+      const knee=new T.Group();knee.position.set(0,hind?-.49:-.47,hind?.07:.02);hip.add(knee);
+      this.part(knee,this.sphere,coat,0,0,0,.075,.075,.068);
+      const lower=limbMesh(hind?.47:.455,hind?.070:.062,.026,coatDark,knee,hind?-.075:.025);
+      const hoofMesh=this.part(knee,this.sphere,hoof,0,hind?-.45:-.45,.055,.054,.047,.085);
+      this.deerJoints[hind?'hind':'front'].push({hip,knee,hoof:hoofMesh});
+    });
+    // Zintegrowany cień, niższy i subtelniejszy przy skokach.
+    const shadow=new T.Mesh(new T.CircleGeometry(.84,36),new T.MeshBasicMaterial({color:'#5a6259',transparent:true,opacity:.11,depthWrite:false,side:T.DoubleSide}));
+    shadow.rotation.x=-Math.PI/2;shadow.position.y=.008;shadow.scale.set(.74,1.3,1);this.deer.add(shadow);this.deerShadow=shadow;
+    this.deerRestY=0;
+    this.deerFogColor=new T.Color('#dce8e3');
+    this.deerFadeEntries=[];
+    this.registerDeerFadeMaterials(this.deerFallback);
+    this.nextDeer=WILDLIFE.firstDeerAfter;
+    this.deerAge=0;this.deerDuration=11;this.deerReady=false;
+    this.tryLoadRealDeer();
+  },
+  // Zapamiętaj oryginalną barwę i przezroczystość wszystkich materiałów sarny.
+  // Dotyczy zarówno modelu lokalnego, jak i wczytanego później modelu GLB.
+  registerDeerFadeMaterials:function(model){
+    const entries=this.deerFadeEntries;
+    const seen=new Set(entries.map(entry=>entry.mat));
+    model.traverse(obj=>{
+      if(!obj.isMesh||!obj.material)return;
+      for(const mat of (Array.isArray(obj.material)?obj.material:[obj.material])){
+        if(seen.has(mat))continue;
+        seen.add(mat);
+        entries.push({
+          mat, opacity:mat.opacity, transparent:mat.transparent,
+          depthWrite:mat.depthWrite,
+          color:mat.color?.clone()||null
+        });
+      }
+    });
+  },
+  // Dwuetapowe zanikanie: najpierw barwa przechodzi w odcień mgły,
+  // następnie sylwetka coraz bardziej przez nią prześwituje.
+  setDeerFogFade:function(progress){
+    const q=Math.max(0,Math.min(1,progress));
+    const smooth=q*q*(3-2*q);
+    // Barwa stopniowo chłodnieje, ale nie staje się od razu jednolitą plamą.
+    const whitening=.48*smooth;
+    const alpha=1-smooth;
+    for(const entry of this.deerFadeEntries){
+      const mat=entry.mat;
+      if(entry.color&&mat.color)mat.color.copy(entry.color).lerp(this.deerFogColor,whitening);
+      mat.opacity=entry.opacity*alpha;
+      const shouldTransparent=entry.transparent||alpha<.995;
+      const shouldDepthWrite=entry.depthWrite&&alpha>=.995;
+      if(mat.transparent!==shouldTransparent||mat.depthWrite!==shouldDepthWrite){
+        mat.transparent=shouldTransparent;
+        mat.depthWrite=shouldDepthWrite;
+        mat.needsUpdate=true;
+      }
+    }
+    if(this.deerShadow)this.deerShadow.material.opacity=this.deerShadowBaseOpacity*alpha*alpha;
+  },
+  tryLoadRealDeer:function(){
+    // W tej scenie A-Frame już pobiera bibliotekę z Internetu.
+    // Wykorzystujemy legalnie udostępniony CC0 model roe deer z animacją trot.
+    // Jeśli model nie załaduje się (np. brak CORS), pozostaje lokalna
+    // sylwetka przygotowana powyżej — nie blokuje działania całego doświadczenia.
+    const T=this.T,source='https://tevy.dev/models/roe-deer/v1/lod0.glb';
+    const el=document.createElement('a-entity');el.setAttribute('gltf-model',`url(${source})`);
+    el.setAttribute('visible','false');this.el.appendChild(el);this.deerAssetEl=el;
+    el.addEventListener('model-loaded',e=>{
+      const model=e.detail.model;
+      if(!model||!this.deer)return;
+      const box=new T.Box3().setFromObject(model),sz=new T.Vector3();box.getSize(sz);
+      if(!Number.isFinite(sz.y)||sz.y<.01)return;
+      const scale=1.38/sz.y;model.scale.multiplyScalar(scale);
+      model.updateMatrixWorld(true);
+      const b=new T.Box3().setFromObject(model);
+      model.position.y-=b.min.y;
+      model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
+      this.deer.add(model);this.deerFallback.visible=false;
+      this.registerDeerFadeMaterials(model);
+      // Model może załadować się w trakcie biegu — natychmiast dopasuj go do aktualnego zanikania.
+      this.setDeerFogFade(this.currentDeerFade||0);
+      this.deerAsset=model;this.deerReady=true;
+      const clips=model.animations||e.detail.model.animations||[];
+      this.deerMixer=new T.AnimationMixer(model);
+      const clip=clips.find(c=>/trot/i.test(c.name))||clips.find(c=>/run/i.test(c.name))||clips.find(c=>/walk/i.test(c.name));
+      if(clip){this.deerAction=this.deerMixer.clipAction(clip);this.deerAction.setLoop(T.LoopRepeat,Infinity);this.deerAction.play();}
+    });
+    el.addEventListener('model-error',()=>{this.deerAssetError=true;});
+  },
+  startDeer:function(){
+    if(!this.deer)return;
+    this.deerAge=0;this.deer.visible=true;
+    this.deerDir=this.rng()>.5?1:-1;
+    const playerZ=this.rig?this.rig.position.z:10;
+    // Początek pozostaje taki jak poprzednio; dopiero na końcu trasa łagodnie
+    // skręca w głąb polany, a sylwetka rozpływa się we mgle.
+    const z=Math.max(-144,Math.min(-43,playerZ-46-this.rng()*12));
+    this.deerStartZ=z;
+    this.deerStartX=-48*this.deerDir;
+    this.deer.position.set(this.deerStartX,0,z);
+    this.deer.rotation.y=this.deerDir*Math.PI/2;
+    this.deerRunSeconds=10+this.rng()*2.5;
+    this.deerFadeSeconds=WILDLIFE.deerFadeSeconds;
+    this.deerDuration=this.deerRunSeconds+this.deerFadeSeconds;
+    this.deerArc=.38+.25*this.rng();
+    this.deerSpeed=96/this.deerRunSeconds;
+    this.currentDeerFade=0;
+    this.deerShadowBaseOpacity=.11;
+    this.setDeerFogFade(0);
+  },
+  updateDeer:function(dt,t){
+    if(!this.deer)return;
+    if(!this.deer.visible&&t>=this.nextDeer)this.startDeer();
+    if(!this.deer.visible)return;
+    this.deerAge+=dt;
+    const p=Math.min(1,this.deerAge/this.deerDuration);
+    const runProgress=Math.min(1,this.deerAge/this.deerRunSeconds);
+    const exitProgress=Math.max(0,Math.min(1,(this.deerAge-this.deerRunSeconds)/this.deerFadeSeconds));
+    const curve=exitProgress*exitProgress*(3-2*exitProgress);
+    // Przez pierwsze 10–12 sekund przebieg i jego tempo są jak poprzednio.
+    // Potem sarna biegnie jeszcze dalej i łagodnym łukiem oddala się w mgłę.
+    this.deer.position.x=this.deerStartX+this.deerDir*(96*runProgress+21*exitProgress);
+    this.deer.position.z=this.deerStartZ-WILDLIFE.deerFogDistance*curve
+      +.10*Math.sin(this.deerAge*.6);
+    this.deer.rotation.y=this.deerDir*(Math.PI/2)+this.deerDir*.50*curve;
+    const stride=this.deerAge*1.75;
+    const phase=stride-Math.floor(stride);
+    const eased=Math.pow(Math.sin(Math.PI*phase),1.6);
+    const extra=(Math.floor(stride)%4===2)?.20:0;
+    // Skok ma fazę wybicia, lotu i lądowania; podskok występuje co takt.
+    const air=Math.max(0,Math.sin(Math.PI*phase));
+    const height=(this.deerArc+extra)*air*air;
+    const gather=(phase<.12)?Math.sin(Math.PI*phase/.12)*.08:0;
+    this.deer.position.y=height-gather;
+    this.deer.rotation.z=.014*Math.sin(stride*Math.PI*2)+.012*Math.sin(this.deerAge*.9);
+    if(this.deerFallback.visible){
+      const legs=[...this.deerJoints.front,...this.deerJoints.hind];
+      // Przednie nogi sięgają do przodu przed lądowaniem; tylne
+      // odpychają zwierzę od podłoża, potem podwijają się w locie.
+      const angle=Math.PI*2*phase;
+      const frontUpper=-.18-.53*Math.sin(angle+.25);
+      const hindUpper=.18+.70*Math.sin(angle-1.10);
+      this.deerJoints.front.forEach((v,i)=>{
+        v.hip.rotation.x=frontUpper+(i===0?-.08:.08)*Math.sin(angle);
+        v.knee.rotation.x=.18+.50*Math.max(0,Math.sin(angle+.55));
+      });
+      this.deerJoints.hind.forEach((v,i)=>{
+        v.hip.rotation.x=hindUpper+(i===0?.08:-.08)*Math.sin(angle);
+        v.knee.rotation.x=-.22-.68*Math.max(0,Math.sin(angle+2.25));
+      });
+      this.deerFallback.rotation.x=.025*Math.sin(angle+.3);
+      this.deerFallback.scale.z=.68*(1+.035*Math.sin(angle-.25));
+    }
+    if(this.deerMixer)this.deerMixer.update(dt);
+    // Zanikanie rozpoczyna się subtelnie jeszcze przed końcem trasy głównej.
+    // Nie dopuszczamy do nagłego wyłączenia widocznej sylwetki.
+    const fogStart=this.deerRunSeconds*.84;
+    const fogLength=this.deerDuration-fogStart;
+    this.currentDeerFade=Math.max(0,Math.min(1,(this.deerAge-fogStart)/fogLength));
+    this.deerShadowBaseOpacity=Math.max(0,.11-.06*height);
+    this.setDeerFogFade(this.currentDeerFade);
+    if(this.deerShadow)this.deerShadow.scale.set(.74+.22*height,1.3+.14*height,1);
+    if(p>=1){
+      // W tym momencie opacity = 0, więc ukrycie modelu jest niewidoczne.
+      this.deer.visible=false;
+      this.nextDeer=t+WILDLIFE.deerNextRange[0]+this.rng()*(WILDLIFE.deerNextRange[1]-WILDLIFE.deerNextRange[0]);
+    }
+  },
+  startFlock:function(){
+    this.flockAge=0;this.flock.visible=true;
+    const z=this.rig?this.rig.position.z:10;
+    this.flockZ=Math.max(-138,Math.min(-24,z-29));
+    this.flockHeight=14+this.rng()*4;
+    this.flock.position.set(-48,this.flockHeight,this.flockZ);
+    this.flockDuration=16+this.rng()*4;
+  },
+  tick:function(time,delta){
+    if(!this.active||!this.root||document.hidden)return;
+    const dt=Math.min(.06,Math.max(0,delta/1000));if(!dt)return;
+    this.time+=dt;const t=this.time;
+    this.updateDeer(dt,t);
+    if(!this.flock.visible&&t>=this.nextFlock){this.startFlock();}
+    if(this.flock.visible){
+      this.flockAge+=dt;
+      const p=Math.min(1,this.flockAge/this.flockDuration);
+      this.flock.position.x=-48+p*105;
+      this.flock.position.y=this.flockHeight+.55*Math.sin(p*Math.PI);
+      this.skyBirds.forEach((b,i)=>{
+        const phi=.44+.46*Math.sin(t*9.5+b.offset+i*.13);
+        b.wings[0].rotation.z=-phi;b.wings[1].rotation.z=phi;
+      });
+      if(p>=1){
+        this.flock.visible=false;
+        this.nextFlock=t+WILDLIFE.flockNextRange[0]+this.rng()*(WILDLIFE.flockNextRange[1]-WILDLIFE.flockNextRange[0]);
+      }
+    }
+  },
+  remove:function(){
+    if(!this.root)return;
+    if(this.deerMixer)this.deerMixer.stopAllAction();
+    if(this.deerAssetEl)this.deerAssetEl.remove();
+    this.el.object3D.remove(this.root);
+    const geos=new Set(),mats=new Set();
+    this.root.traverse(obj=>{
+      if(obj.geometry)geos.add(obj.geometry);
+      if(obj.material){for(const mat of (Array.isArray(obj.material)?obj.material:[obj.material]))mats.add(mat);}
+    });
+    geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());
+  }
+});
+
+AFRAME.registerComponent('program-swarm',{
+ init:function(){
+  const T=AFRAME.THREE, rand=seeded(287461);this.T=T;this.objects=[];this.pointObjects=[];this.links=[];this.zones=[];
+  this.discovered=new Set();this.cameraPos=new T.Vector3();this.cameraEl=document.querySelector('#camera');this.tmpCamYaw=new T.Vector3();
+  const add=(obj)=>{this.el.object3D.add(obj);this.objects.push(obj);return obj;};
+  const n=CONFIG.ambientCount,p=new Float32Array(n*3),seeds=new Float32Array(n),scales=new Float32Array(n);
+  for(let i=0;i<n;i++){const band=i%13,x=(rand()-.5)*33;
+    p[3*i]=x;p[3*i+1]=Math.max(.5,1.6+band*.38+Math.sin(x*.32+band)*.42+(rand()-.5)*1.3);
+    p[3*i+2]=1.2-band*9.1+Math.sin(x*.18+band*1.2)*1.6+(rand()-.5)*4.4;
+    seeds[i]=rand();scales[i]=.4+rand()*1.05;
+  }
+  this.pointObjects.push(add(makePoints(T,p,p.slice(),seeds,scales,'#647881',15,.20)));
+  const fn=420,fp=new Float32Array(fn*3),fs=new Float32Array(fn),fc=new Float32Array(fn);
+  for(let i=0;i<fn;i++){fp[i*3]=(rand()-.5)*61;fp[i*3+1]=.9+rand()*8;fp[i*3+2]=7-rand()*132;fs[i]=rand();fc[i]=.3+rand()*.85;}
+  this.pointObjects.push(add(makePoints(T,fp,fp.slice(),fs,fc,'#8a999d',12,.24)));
+  ALL_ZONES.forEach((item,idx)=>{
+    const cnt=item.particles,positions=new Float32Array(cnt*3),target=sampleText(item.text,cnt,rand,item.width,item.height),ps=new Float32Array(cnt),sc=new Float32Array(cnt);
+    const rx=item.kind==='studio'?1.6:item.kind==='satellite'?.91:item.kind==='example'?1.22:1.33;
+    const ry=item.kind==='studio'?.74:item.kind==='satellite'?.44:item.kind==='example'?.64:.77;
+    for(let i=0;i<cnt;i++){const angle=rand()*Math.PI*2,rad=Math.sqrt(rand()),z=(rand()-.5)*(item.kind==='studio'?1.9:1.5);
+      positions[i*3]=rx*rad*Math.cos(angle)+Math.sin(z*3.4+angle)*.09;
+      positions[i*3+1]=ry*rad*Math.sin(angle)+Math.sin(angle*3+z)*.08;
+      positions[i*3+2]=z;ps[i]=rand();sc[i]=.71+rand()*.87;
+    }
+    // Gęstsza typografia i wyraźniejszy kontrast na jasnym tle.
+    const points=makePoints(T,positions,target,ps,sc,item.color,item.kind==='satellite'?17.0:item.kind==='example'?19.1:20.5,item.kind==='studio'?1.0:.98);
+    const group=new T.Group();group.position.set(...item.pos);group.add(points);add(group);this.pointObjects.push(points);
+    add(createGroundMarker(T,item));
+    const panel=createPanelTexture(T,item);add(panel);
+    // Etyka / inkluzywność / odpowiedzialność są obecne w KAŻDYM skupisku.
+    const eN=item.kind==='studio'?105:item.kind==='satellite'?31:64;
+    const ep=new Float32Array(eN*3),es=new Float32Array(eN),ec=new Float32Array(eN);
+    for(let j=0;j<eN;j++){const a=rand()*Math.PI*2,r=Math.sqrt(rand());ep[j*3]=r*Math.cos(a)*rx*1.17;ep[j*3+1]=r*Math.sin(a)*ry*1.24;ep[j*3+2]=(rand()-.5)*1.8;es[j]=rand();ec[j]=.4+rand()*.65;}
+    const white=makePoints(T,ep,ep.slice(),es,ec,'#cfd9db',11,.40);group.add(white);this.pointObjects.push(white);
+    this.zones.push({item,group,points,panel,morph:0,visibility:0,active:false,idx});
+  });
+  // Delikatne powiązania pomagają zrozumieć grupy konstelacji.
+  const byId=Object.fromEntries(ALL_ZONES.map(zone=>[zone.id,zone]));
+  const connections=[
+    ['experience','affective'],['experience','cognitive'],
+    ['experience','embodied'],['experience','enactive'],['experience','social'],
+    ['prototype','artivive'],['prototype','webxr'],['prototype','unity'],
+    ['prototype','mockup'],['prototype','sightlab'],['prototype','other']
+  ];
+  connections.forEach(([from,to],index)=>{
+    const destination=byId[to];
+    const link=makeLink(T,byId[from].pos,destination.pos,destination.color,index+41);
+    add(link);this.links.push(link);
+  });
+  this.critique=makeProjectMarkers(T,byId.project.pos);add(this.critique.group);
+  add(makeIntroPlaque(T));
+  this.toast=document.getElementById('toast');this.timer=null;
+ },
+ tick:function(time,delta){
+  const seconds=time/1000,dt=Math.min(.06,delta/1000);if(!dt)return;
+  const map=window.POLANA_MAP_STATE;
+  const activeCamera=(this.el.sceneEl.renderer&&this.el.sceneEl.renderer.xr.isPresenting)?this.el.sceneEl.renderer.xr.getCamera():document.getElementById('camera').getObject3D('camera');
+  if(!activeCamera)return;
+  activeCamera.getWorldPosition(this.cameraPos);
+  const facingCamera=(map?.isActive&&map.toMap)?document.getElementById('map-camera').getObject3D('camera'):activeCamera;
+  facingCamera.updateMatrixWorld(true);
+  const facingPosition=new AFRAME.THREE.Vector3();facingCamera.getWorldPosition(facingPosition);
+  for(const cloud of this.pointObjects)cloud.material.uniforms.uTime.value=seconds;
+  for(const link of this.links)link.material.uniforms.uTime.value=seconds;
+  for(let i=0;i<3;i++){const dot=this.critique.dots[i];dot.material.opacity=.19+.78*Math.pow(.5+.5*Math.sin(seconds*2.4-i*Math.PI/2),7);dot.scale.setScalar(1+.34*Math.sin(seconds*2.4-i*Math.PI/2));}
+  for(const z of this.zones){
+    const item=z.item,dx=this.cameraPos.x-item.pos[0],dz=this.cameraPos.z-item.pos[2],distance=Math.hypot(dx,dz);
+    if(!z.active&&distance<CONFIG.revealDistance)z.active=true;
+    if(z.active&&distance>CONFIG.hideDistance)z.active=false;
+    const lambda=z.active?1.7:1.22;
+    z.morph+=(Number(z.active)-z.morph)*(1-Math.exp(-dt*lambda));
+    z.points.material.uniforms.uMorph.value=z.morph;
+    z.points.material.uniforms.uEnergy.value=1+.36*z.morph;
+    const panelFade=clamp((z.morph-.25)/.5,0,1);
+    z.visibility+=(panelFade-z.visibility)*(1-Math.exp(-dt*4));
+    // W izometrii pełen opis jest dostępny poprzez E / X lub etykietę. Ukrywamy tablice 3D, by nie zasłaniały punktów.
+    z.panel.visible=z.visibility>.008&&!(map?.toMap);z.panel.children[0].material.opacity=z.visibility*.96;
+    const yaw=Math.atan2(facingPosition.x-item.pos[0],facingPosition.z-item.pos[2]);
+    let dif=(yaw-z.group.rotation.y+Math.PI*3)%(2*Math.PI)-Math.PI;
+    z.group.rotation.y+=dif*(1-Math.exp(-dt*2.4));
+    dif=(yaw-z.panel.rotation.y+Math.PI*3)%(2*Math.PI)-Math.PI;
+    z.panel.rotation.y+=dif*(1-Math.exp(-dt*3.2));
+    if(z.morph>.89&&!this.discovered.has(item.id)){
+      this.discovered.add(item.id);
+      const marker=document.querySelector('#progress-'+item.id);if(marker)marker.classList.add('complete');
+      this.toast.textContent=item.kind==='example'?`XR W PRAKTYCE / ${item.text} · E / ✕ — karta`:`Odkryto / ${item.text}`;this.toast.classList.add('visible');
+      window.clearTimeout(this.timer);this.timer=window.setTimeout(()=>this.toast.classList.remove('visible'),2100);
+    }
+  }
+ },
+ remove:function(){clearTimeout(this.timer);for(const obj of this.objects){this.el.object3D.remove(obj);obj.traverse(child=>{
+    if(child.geometry)child.geometry.dispose();if(child.material){if(child.material.map)child.material.map.dispose();child.material.dispose();}
+  });}}
+});
+
+// Zachowujemy prosty sposób nawigacji z pierwszej działającej wersji.
+
+// Drugi, aktywny tryb eksploracji: kamera trzecioosobowa podąża za użytkownikiem.
+// Pozycja rig jest wspólna dla pierwszej osoby i izometrii; nie ma teleportacji przy zmianie widoku.
+const MAP_STAGES=[
+  {id:'situation',short:'SYTUACJA',num:'01'},
+  {id:'experience',short:'DOŚWIADCZANIE',num:'02'},
+  {id:'scenario',short:'SCENARIUSZ',num:'03'},
+  {id:'prototype',short:'PROTOTYP',num:'04'},
+  {id:'diagnosis',short:'DIAGNOZA',num:'05'},
+  {id:'project',short:'PROJEKT',num:'06'}
+];
+AFRAME.registerComponent('polana-map',{
+  init:function(){
+    const T=AFRAME.THREE;
+    this.T=T;this.scene=this.el.sceneEl;
+    this.fp=document.getElementById('camera');
+    this.overview=document.getElementById('map-camera');
+    this.rig=document.getElementById('rig');
+    this.button=document.getElementById('toggle-map');
+    this.overlay=document.getElementById('map-overlay');
+    this.you=document.getElementById('map-marker');
+    this.direction=document.getElementById('map-direction');
+    this.current=document.getElementById('map-current');
+    this.currentName=document.getElementById('map-current-name');
+    this.currentHint=document.getElementById('map-current-hint');
+    this.zoomLabel=document.getElementById('iso-zoom-label');
+    this.labels=[];
+    this.isActive=false;this.toMap=false;this.animating=false;this.elapsed=0;this.duration=1050;
+    // Yaw: obrót wokół użytkownika; pitch: pochylenie ujęcia; distance: odległość kamery.
+    this.yaw=.69;this.pitch=1.04;this.distance=33;
+    this.minDistance=10;this.maxDistance=260;
+    this.fogDefaultDensity=.012;this.fogFarDensity=.0020;
+    this.fromPos=new T.Vector3();this.toPos=new T.Vector3();
+    this.fromQuat=new T.Quaternion();this.toQuat=new T.Quaternion();
+    this.camPos=new T.Vector3();this.camQuat=new T.Quaternion();
+    this.focus=new T.Vector3();this.desiredPos=new T.Vector3();this.desiredQuat=new T.Quaternion();
+    this.tmp=new T.Vector3();this.markerPos=new T.Vector3();this.forwardPos=new T.Vector3();
+    this.direction3=new T.Vector3();this.pr=new T.Vector3();this.pr2=new T.Vector3();
+    this.forward=new T.Vector3();this.right=new T.Vector3();this.step=new T.Vector3();
+    this.lastMoveDir=new T.Vector3(0,0,-1);
+    this.up=new T.Vector3(0,1,0);this.matrix=new T.Matrix4();
+    this.fromFov=80;this.toFov=58;this.normalFov=80;
+    this.touchPoints=new Map();this.lastPinch=null;this.dragId=null;this.dragPoint=null;
+    this.nearest=null;this.lastLabelUpdate=0;
+    const holder=document.getElementById('map-markers');
+    const mainIds=new Set(MAP_STAGES.map(s=>s.id));
+    for(const zone of ALL_ZONES){
+      const stage=MAP_STAGES.find(s=>s.id===zone.id);
+      const label=document.createElement('button');label.type='button';
+      label.className='map-label'+(stage?'':' secondary')+(zone.kind==='example'?' practice':'');
+      label.dataset.id=zone.id;label.title='Przeczytaj opis: '+zone.text;
+      label.style.borderLeft='3px solid '+zone.color;
+      const ordinal=document.createElement('small');ordinal.textContent=stage?stage.num+' · ETAP':zone.kind==='example'?'XR · PRAKTYKA':'POWIĄZANE';
+      const labelText=document.createElement('strong');labelText.textContent=stage?stage.short:zone.kind==='example'?(zone.id==='caphe-lisbon'?'CAPHE · LIZBONA':zone.id==='caphe-krakow'?'CAPHE · KRAKÓW':zone.text):zone.text;
+      label.append(ordinal,labelText);holder.appendChild(label);
+      const select=()=>openZoneDetail(zone);
+      label.addEventListener('click',select);
+      this.labels.push({el:label,zone,main:mainIds.has(zone.id),select});
+    }
+    this.onClick=()=>this.toggle();this.button.addEventListener('click',this.onClick);
+    this.currentBtn=document.getElementById('map-current-open');
+    this.onCurrent=()=>{if(this.nearest)openZoneDetail(this.nearest);};
+    this.currentBtn.addEventListener('click',this.onCurrent);
+    this.buttonActions=[];
+    const binds=[
+      ['iso-turn-left',()=>this.orbit(-.30,0)],['iso-turn-right',()=>this.orbit(.30,0)],
+      ['iso-tilt-up',()=>this.orbit(0,.14)],['iso-tilt-down',()=>this.orbit(0,-.14)],
+      ['iso-zoom-in',()=>this.zoom(-5)],['iso-zoom-out',()=>this.zoom(5)],
+      ['iso-fit-all',()=>this.fitAll()]
+    ];
+    for(const [id,fn] of binds){const b=document.getElementById(id);b.addEventListener('click',fn);this.buttonActions.push([b,fn]);}
+    this.onEnterVR=()=>{this.forceReturn();this.button.disabled=true;this.button.title='Izometria dostępna w widoku komputerowym';};
+    this.onExitVR=()=>{this.button.disabled=false;this.button.title='Widok izometryczny (M)';};
+    this.scene.addEventListener('enter-vr',this.onEnterVR);
+    this.scene.addEventListener('exit-vr',this.onExitVR);
+    this.onPointerDown=e=>{
+      if(!this.toMap||this.animating||document.getElementById('drawer').classList.contains('open')||!document.getElementById('zone-detail').hidden)return;
+      if(e.pointerType==='mouse'&&e.button!==0&&e.button!==2)return;
+      if(e.pointerType==='mouse'){
+        this.dragId=e.pointerId;this.dragPoint={x:e.clientX,y:e.clientY};
+      }else{
+        this.touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
+        if(this.touchPoints.size>=2)this.lastPinch=null;
+      }
+      e.target.setPointerCapture?.(e.pointerId);
+    };
+    this.onPointerMove=e=>{
+      if(!this.toMap||this.animating)return;
+      if(e.pointerType==='mouse'){
+        if(e.pointerId!==this.dragId||!this.dragPoint)return;
+        const dx=e.clientX-this.dragPoint.x,dy=e.clientY-this.dragPoint.y;
+        this.dragPoint={x:e.clientX,y:e.clientY};this.orbit(-dx*.006,dy*.004);
+      }else if(this.touchPoints.has(e.pointerId)){
+        const prev=this.touchPoints.get(e.pointerId);
+        this.touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
+        if(this.touchPoints.size===1){this.orbit(-(e.clientX-prev.x)*.006,(e.clientY-prev.y)*.004);}
+        else if(this.touchPoints.size>=2){
+          const xy=[...this.touchPoints.values()];
+          const pinch=Math.hypot(xy[0].x-xy[1].x,xy[0].y-xy[1].y);
+          if(this.lastPinch!==null)this.zoom((this.lastPinch-pinch)*.12);
+          this.lastPinch=pinch;
+        }
+      }
+    };
+    this.onPointerUp=e=>{
+      if(e.pointerId===this.dragId){this.dragId=null;this.dragPoint=null;}
+      this.touchPoints.delete(e.pointerId);
+      if(this.touchPoints.size<2)this.lastPinch=null;
+    };
+    this.onWheel=e=>{
+      if(!this.toMap)return;
+      e.preventDefault();this.zoom(e.deltaY*.040);
+    };
+    const setupCanvas=()=>{
+      if(this.canvasBound||!this.scene.canvas)return;
+      this.canvasBound=true;this.canvas=this.scene.canvas;
+      this.canvas.style.touchAction='none';
+      this.canvas.addEventListener('pointerdown',this.onPointerDown);
+      this.canvas.addEventListener('pointermove',this.onPointerMove);
+      this.canvas.addEventListener('pointerup',this.onPointerUp);
+      this.canvas.addEventListener('pointercancel',this.onPointerUp);
+      this.canvas.addEventListener('lostpointercapture',this.onPointerUp);
+      this.canvas.addEventListener('wheel',this.onWheel,{passive:false});
+      this.canvas.addEventListener('contextmenu',e=>{if(this.toMap)e.preventDefault();});
+    };
+    this.setupCanvas=setupCanvas;
+    this.scene.addEventListener('renderstart',setupCanvas);
+    setupCanvas();
+    // Mała reprezentacja miejsca, w którym faktycznie znajduje się użytkownik.
+    this.avatar=new T.Group();this.avatar.visible=false;
+    const basic=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1});
+    const ring=new T.Mesh(new T.RingGeometry(.48,.65,36),basic('#b46539',.92));ring.rotation.x=-Math.PI/2;ring.position.y=.045;this.avatar.add(ring);
+    const pin=new T.Mesh(new T.ConeGeometry(.29,.64,12),basic('#b46539'));pin.position.y=.38;this.avatar.add(pin);
+    const core=new T.Mesh(new T.SphereGeometry(.11,12,8),basic('#fff9ec'));core.position.y=.72;this.avatar.add(core);
+    this.scene.object3D.add(this.avatar);
+    window.POLANA_MAP_STATE=this;
+  },
+  sourcePose:function(){
+    const obj=this.fp.getObject3D('camera')||this.fp.object3D;
+    obj.updateWorldMatrix(true,false);
+    obj.getWorldPosition(this.camPos);obj.getWorldQuaternion(this.camQuat);
+  },
+  targetPose:function(){
+    const pos=this.rig.object3D.position;
+    // Przy dużym oddaleniu kadrujemy środek CAŁEJ POLANY, nie tylko lokalizację spacerowicza.
+    // Własna pozycja nadal pozostaje na ziemi, a oba tryby korzystają z tego samego rig.
+    const u=clamp((this.distance-70)/95,0,1);
+    const overviewBlend=u*u*(3-2*u);
+    this.focus.set(pos.x*(1-overviewBlend),.92,pos.z*(1-overviewBlend)-56*overviewBlend);
+    const r=this.distance*Math.cos(this.pitch);
+    this.desiredPos.set(this.focus.x+Math.sin(this.yaw)*r,.92+this.distance*Math.sin(this.pitch),this.focus.z+Math.cos(this.yaw)*r);
+    this.matrix.lookAt(this.desiredPos,this.focus,this.up);
+    this.desiredQuat.setFromRotationMatrix(this.matrix);
+  },
+  orbit:function(dx,dp){
+    this.yaw+=dx;
+    this.pitch=clamp(this.pitch+dp,.43,1.43);
+  },
+  zoom:function(amount){
+    // Większy krok przy ujęciach dalekich, żeby dało się wygodnie oddalać z 60 do ponad 200 m.
+    const multiplier=this.distance>120?2.9:this.distance>60?2.0:1;
+    this.distance=clamp(this.distance+amount*multiplier,this.minDistance,this.maxDistance);
+    this.zoomLabel.textContent=Math.round(this.distance)+' m';
+  },
+  fitAll:function(){
+    // Jednym przyciskiem obejmujemy wszystkie etapy i wyspy wraz z punktem startowym.
+    // Wyższa kamera i środek obszaru pozostawiają zapas dla etykiet na obrzeżach.
+    const aspect=this.scene.canvas?.clientWidth/Math.max(1,this.scene.canvas?.clientHeight||1)||1.7;
+    this.distance=clamp(188*Math.max(1,1.05/aspect),175,this.maxDistance);
+    this.pitch=1.29;
+    this.zoomLabel.textContent=Math.round(this.distance)+' m';
+  },
+  updateOverviewFog:function(dt){
+    const fog=this.scene.object3D.fog;
+    if(!fog||typeof fog.density!=='number')return;
+    const u=this.toMap?clamp((this.distance-43)/147,0,1):0;
+    const t=u*u*(3-2*u);
+    const desired=this.fogDefaultDensity+(this.fogFarDensity-this.fogDefaultDensity)*t;
+    fog.density+=(desired-fog.density)*(1-Math.exp(-dt*2.7));
+  },
+  move:function(x,z,dt,speedMultiplier=1){
+    if(!this.toMap||this.animating||!dt)return;
+    if(document.getElementById('drawer').classList.contains('open')||!document.getElementById('zone-detail').hidden)return;
+    const len=Math.hypot(x,z);if(len<.001)return;
+    x/=Math.max(1,len);z/=Math.max(1,len);
+    // Kierunki względem bieżącego ujęcia: W/przód = w głąb polany, A/lewo = lewa strona ekranu.
+    this.forward.set(-Math.sin(this.yaw),0,-Math.cos(this.yaw));
+    this.right.set(Math.cos(this.yaw),0,-Math.sin(this.yaw));
+    this.step.copy(this.forward).multiplyScalar(z).addScaledVector(this.right,x)
+      .multiplyScalar(CONFIG.moveSpeed*dt*speedMultiplier);
+    this.lastMoveDir.copy(this.step).normalize();
+    this.rig.object3D.position.add(this.step);
+    this.rig.object3D.position.x=clamp(this.rig.object3D.position.x,-31,31);
+    this.rig.object3D.position.z=clamp(this.rig.object3D.position.z,-119,14);
+  },
+  toggle:function(){
+    if(this.scene.renderer?.xr?.isPresenting)return;
+    if(document.getElementById('drawer').classList.contains('open'))return;
+    this.setMode(!this.toMap);
+  },
+  setMode:function(shouldMap){
+    if(this.scene.renderer?.xr?.isPresenting)return;
+    if(this.toMap===shouldMap&&this.isActive===shouldMap)return;
+    const camera=this.overview.getObject3D('camera');if(!camera)return;
+    if(shouldMap){
+      if(!this.isActive){
+        this.sourcePose();
+        const sourceView=this.fp.getObject3D('camera')||this.fp.object3D;
+        sourceView.getWorldDirection(this.lastMoveDir);this.lastMoveDir.y=0;
+        if(this.lastMoveDir.lengthSq()<.001)this.lastMoveDir.set(0,0,-1);
+        this.lastMoveDir.normalize();
+        this.overview.object3D.position.copy(this.camPos);
+        this.overview.object3D.quaternion.copy(this.camQuat);
+        const fpCamera=this.fp.getObject3D('camera');
+        this.normalFov=fpCamera?.fov||80;
+        camera.fov=this.normalFov;camera.updateProjectionMatrix();
+        this.fp.setAttribute('look-controls','enabled',false);
+        this.overview.setAttribute('camera','active',true);
+        this.isActive=true;
+      }
+      if(!document.getElementById('zone-detail').hidden)closeZoneDetail();
+      this.overlay.hidden=false;
+      this.avatar.visible=true;
+    }
+    this.toMap=shouldMap;this.animating=true;this.elapsed=0;
+    this.fromPos.copy(this.overview.object3D.position);
+    this.fromQuat.copy(this.overview.object3D.quaternion);
+    this.fromFov=camera.fov;
+    if(shouldMap){
+      this.targetPose();this.toPos.copy(this.desiredPos);this.toQuat.copy(this.desiredQuat);
+      this.toFov=58;
+    }else{
+      this.sourcePose();this.toPos.copy(this.camPos);this.toQuat.copy(this.camQuat);
+      this.toFov=this.normalFov;this.overlay.classList.remove('show');
+    }
+    this.duration=shouldMap?1050:850;
+    document.body.classList.toggle('map-active',shouldMap);
+    document.body.classList.toggle('map-zoomed-out',shouldMap&&this.distance>120);
+    this.button.textContent=shouldMap?'↩ 1. osoba':'◇ Izometria';
+    this.button.setAttribute('aria-pressed',String(shouldMap));
+    this.button.title=shouldMap?'Powrót do widoku pierwszoosobowego (M)':'Aktywny widok izometryczny (M)';
+    this.zoomLabel.textContent=Math.round(this.distance)+' m';
+  },
+  forceReturn:function(){
+    if(!this.isActive)return;
+    this.animating=false;this.toMap=false;this.isActive=false;
+    this.fp.setAttribute('camera','active',true);
+    this.fp.setAttribute('look-controls','enabled',true);
+    this.overview.setAttribute('camera','active',false);
+    this.overlay.classList.remove('show');this.overlay.hidden=true;
+    this.avatar.visible=false;
+    document.body.classList.remove('map-active','map-zoomed-out');
+    const fog=this.scene.object3D.fog;
+    if(fog&&typeof fog.density==='number')fog.density=this.fogDefaultDensity;
+    this.button.textContent='◇ Izometria';this.button.setAttribute('aria-pressed','false');
+  },
+  place:function(element,worldPoint,camera){
+    this.pr.copy(worldPoint).project(camera);
+    const canvas=this.scene.canvas;if(!canvas)return null;
+    const bounds=canvas.getBoundingClientRect();
+    const px=bounds.left+(this.pr.x+1)*bounds.width/2;
+    const py=bounds.top+(1-this.pr.y)*bounds.height/2;
+    const visible=(this.pr.z>-1&&this.pr.z<1&&px>16&&px<window.innerWidth-16&&py>6&&py<window.innerHeight-9);
+    element.style.left=px+'px';element.style.top=py+'px';element.style.visibility=visible?'visible':'hidden';
+    return visible?{x:px,y:py}:null;
+  },
+  tick:function(time,delta){
+    if(!this.isActive)return;
+    const dt=Math.max(0,Math.min(80,delta||0));
+    const seconds=dt/1000;
+    this.updateOverviewFog(seconds);
+    document.body.classList.toggle('map-zoomed-out',this.toMap&&this.distance>120);
+    const entity=this.overview.object3D;
+    const camera=this.overview.getObject3D('camera');if(!camera)return;
+    const pos=this.rig.object3D.position;
+    this.avatar.position.set(pos.x,0,pos.z);
+    this.avatar.visible=this.toMap;
+    if(this.animating){
+      this.elapsed=Math.min(this.duration,this.elapsed+dt);
+      let t=this.elapsed/this.duration;
+      t=t*t*(3-2*t);
+      entity.position.copy(this.fromPos).lerp(this.toPos,t);
+      entity.quaternion.copy(this.fromQuat).slerp(this.toQuat,t);
+      camera.fov=this.fromFov+(this.toFov-this.fromFov)*t;camera.updateProjectionMatrix();
+      if(this.toMap&&t>.68)this.overlay.classList.add('show');
+      if(this.elapsed>=this.duration){
+        this.animating=false;
+        if(!this.toMap){this.forceReturn();return;}
+        this.overlay.classList.add('show');
+      }
+    }else if(this.toMap){
+      this.targetPose();
+      const gain=1-Math.exp(-seconds*6.2);
+      entity.position.lerp(this.desiredPos,gain);
+      entity.quaternion.slerp(this.desiredQuat,gain);
+    }
+    if(!this.toMap)return;
+    entity.updateMatrixWorld(true);
+    camera.updateMatrixWorld(true);
+    // Lokalizator aktualizuje się w czasie rzeczywistym i pozostaje powiązany z punktem na ziemi.
+    this.markerPos.set(pos.x,.90,pos.z);
+    const mark=this.place(this.you,this.markerPos,camera);
+    this.you.hidden=!mark;
+    if(mark){
+      this.direction3.copy(this.lastMoveDir);
+      this.forwardPos.copy(this.markerPos).addScaledVector(this.direction3,4);
+      this.pr2.copy(this.forwardPos).project(camera);
+      const bounds=this.scene.canvas.getBoundingClientRect();
+      const px=bounds.left+(this.pr2.x+1)*bounds.width/2;
+      const py=bounds.top+(1-this.pr2.y)*bounds.height/2;
+      this.direction.style.transform='rotate('+(Math.atan2(py-mark.y,px-mark.x)*180/Math.PI+90)+'deg)';
+    }
+    if(time-this.lastLabelUpdate<65)return; // etykiety i podpowiedzi: ok. 15 aktualizacji/s
+    this.lastLabelUpdate=time;
+    let nearest=null,best=7.6;
+    for(const zone of ALL_ZONES){
+      const d=Math.hypot(pos.x-zone.pos[0],pos.z-zone.pos[2]);
+      if(d<best){nearest=zone;best=d;}
+    }
+    this.nearest=nearest;
+    this.current.hidden=!nearest;
+    if(nearest){
+      this.currentName.textContent=nearest.text;
+      this.currentHint.textContent=(nearest.kind==='example'?'XR w praktyce · ':'')+nearest.panelLines[0]+' · '+Math.round(best*10)/10+' m';
+    }
+    const occupied=[];
+    const sorted=this.labels.slice().sort((a,b)=>{
+      const da=Math.hypot(pos.x-a.zone.pos[0],pos.z-a.zone.pos[2]);
+      const db=Math.hypot(pos.x-b.zone.pos[0],pos.z-b.zone.pos[2]);
+      return (a.zone.id===nearest?.id?-200:0)+(a.main?-50:0)+(a.zone.kind==='example'?-22:0)+da - ((b.zone.id===nearest?.id?-200:0)+(b.main?-50:0)+(b.zone.kind==='example'?-22:0)+db);
+    });
+    for(const {el,zone,main} of sorted){
+      el.hidden=false;
+      const d=Math.hypot(pos.x-zone.pos[0],pos.z-zone.pos[2]);
+      const broad=this.distance>120;
+      if(broad&&!(main||zone.kind==='example')){el.hidden=true;continue;}
+      if(!broad&&d>(main?68:zone.kind==='example'?46:22)){el.hidden=true;continue;}
+      this.tmp.set(zone.pos[0],main?3.5:2.9,zone.pos[2]);
+      const screen=this.place(el,this.tmp,camera);
+      if(!screen){el.hidden=true;continue;}
+      // Sąsiednie przykłady CAPHE mają podpisy na przeciwnych stronach,
+      // dzięki czemu w izometrii można wybrać obie karty.
+      if(zone.id==='caphe-lisbon'||zone.id==='caphe-krakow'){
+        const sign=zone.id==='caphe-lisbon'?1:-1;
+        screen.x+=sign*48;screen.y+=sign*21;
+        el.style.left=screen.x+'px';el.style.top=screen.y+'px';
+      }
+      const w=el.offsetWidth||105,h=el.offsetHeight||48;
+      const r={l:screen.x-w/2-5,t:screen.y-h/2-5,r:screen.x+w/2+5,b:screen.y+h/2+5};
+      if(occupied.some(o=>r.l<o.r&&r.r>o.l&&r.t<o.b&&r.b>o.t))el.hidden=true;
+      else{occupied.push(r);el.classList.toggle('nearby',zone.id===nearest?.id);}
+    }
+  },
+  remove:function(){
+    this.button.removeEventListener('click',this.onClick);
+    this.currentBtn.removeEventListener('click',this.onCurrent);
+    for(const [b,fn] of this.buttonActions)b.removeEventListener('click',fn);
+    this.scene.removeEventListener('enter-vr',this.onEnterVR);
+    this.scene.removeEventListener('exit-vr',this.onExitVR);
+    this.scene.removeEventListener('renderstart',this.setupCanvas);
+    if(this.canvasBound){
+      this.canvas.removeEventListener('pointerdown',this.onPointerDown);
+      this.canvas.removeEventListener('pointermove',this.onPointerMove);
+      this.canvas.removeEventListener('pointerup',this.onPointerUp);
+      this.canvas.removeEventListener('pointercancel',this.onPointerUp);
+      this.canvas.removeEventListener('lostpointercapture',this.onPointerUp);
+      this.canvas.removeEventListener('wheel',this.onWheel);
+    }
+    for(const label of this.labels){label.el.removeEventListener('click',label.select);label.el.remove();}
+    this.scene.object3D.remove(this.avatar);
+    this.avatar.traverse(obj=>{if(obj.geometry)obj.geometry.dispose();if(obj.material)obj.material.dispose();});
+    this.forceReturn();delete window.POLANA_MAP_STATE;
+  }
+});
+
+AFRAME.registerComponent('walking-navigation',{
+ init:function(){
+  const T=AFRAME.THREE;this.rig=document.querySelector('#rig').object3D;
+  this.keys=new Set();this.touch=new Set();this.forward=new T.Vector3();this.right=new T.Vector3();this.step=new T.Vector3();this.up=new T.Vector3(0,1,0);
+  this.down=e=>{if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
+    this.keys.add(e.code);e.preventDefault();}};
+  this.keyUp=e=>this.keys.delete(e.code);
+  this.blur=()=>{this.keys.clear();this.touch.clear();};
+  addEventListener('keydown',this.down);addEventListener('keyup',this.keyUp);addEventListener('blur',this.blur);
+  this.onTouch=[];
+  for(const b of document.querySelectorAll('.joystick button')){
+    const direction=b.dataset.direction;
+    const start=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);this.touch.add(direction);};
+    const stop=e=>{e.preventDefault();this.touch.delete(direction);};
+    b.addEventListener('pointerdown',start);b.addEventListener('pointerup',stop);b.addEventListener('pointercancel',stop);b.addEventListener('lostpointercapture',stop);
+    this.onTouch.push([b,start,stop]);
+  }
+ },
+ tick:function(_time,delta){
+  const dt=Math.min(.055,delta/1000);if(!dt||document.getElementById('drawer').classList.contains('open')||!document.getElementById('zone-detail').hidden)return;
+  const map=window.POLANA_MAP_STATE;
+  const held=(a,b,t)=>this.keys.has(a)||this.keys.has(b)||this.touch.has(t);
+  let x=Number(held('KeyD','ArrowRight','right'))-Number(held('KeyA','ArrowLeft','left'));
+  let z=Number(held('KeyW','ArrowUp','forward'))-Number(held('KeyS','ArrowDown','backward'));
+  const session=this.el.sceneEl.renderer&&this.el.sceneEl.renderer.xr.getSession();
+  if(session){for(const source of session.inputSources){if(source.handedness!=='left'||!source.gamepad)continue;
+    const a=source.gamepad.axes;if(a.length>=2){let ax=a[0],ay=a[1];if(a.length>=4&&Math.hypot(a[2],a[3])>.13){ax=a[2];ay=a[3];}
+      x+=Math.abs(ax)>.14?ax:0;z-=Math.abs(ay)>.14?ay:0;}
+  }}
+  if(map?.isActive){if(map.toMap)map.move(x,z,dt);return;}
+  if(x===0&&z===0)return;
+  const camera=(session&&this.el.sceneEl.renderer.xr.isPresenting)?this.el.sceneEl.renderer.xr.getCamera():this.el.sceneEl.camera;
+  camera.getWorldDirection(this.forward);this.forward.y=0;if(this.forward.lengthSq()<.001)this.forward.set(0,0,-1);
+  this.forward.normalize();this.right.crossVectors(this.forward,this.up).normalize();
+  this.step.copy(this.forward).multiplyScalar(z).addScaledVector(this.right,x).clampLength(0,1).multiplyScalar(CONFIG.moveSpeed*dt);
+  this.rig.position.add(this.step);
+  this.rig.position.x=clamp(this.rig.position.x,-31,31);this.rig.position.z=clamp(this.rig.position.z,-119,14);
+ },
+ remove:function(){removeEventListener('keydown',this.down);removeEventListener('keyup',this.keyUp);removeEventListener('blur',this.blur);
+   for(const [b,start,stop] of this.onTouch){b.removeEventListener('pointerdown',start);b.removeEventListener('pointerup',stop);b.removeEventListener('pointercancel',stop);b.removeEventListener('lostpointercapture',stop);}}
+ });
+
+// Klasyczny gamepad (DualShock 4 / kontrolery w standardowym układzie Gamepad API).
+// Pozostaje niezależny od urządzeń XR. Nie zmienia mapowania kontrolerów VR.
+const GAMEPAD = {
+  deadzone: .17,
+  lookSpeed: 1.85,      // radiany/s przy pełnym wychyleniu analoga
+  pitchLimit: 1.32,    // ok. 75 stopni
+  zoomSpeed: 540,     // px/s przewijania informatora
+  nearDistance: 7.2,
+  turboMultiplier: 1.50
+};
+function stickWithDeadzone(x,y,deadzone=GAMEPAD.deadzone){
+  x=Number.isFinite(x)?x:0; y=Number.isFinite(y)?y:0;
+  const r=Math.min(1,Math.hypot(x,y));
+  if(r<=deadzone)return {x:0,y:0};
+  const s=(r-deadzone)/(1-deadzone)/Math.max(r,.00001);
+  return {x:x*s,y:y*s};
+}
+function gamepadPressed(gp,index){
+  const b=gp?.buttons?.[index];return !!(b&&(b.pressed||b.value>.55));
+}
+function getDesktopGamepad(){
+  if(typeof navigator.getGamepads!=='function')return null;
+  let connected;
+  try{connected=navigator.getGamepads();}catch(_error){return null;}
+  // 'standard' oznacza znane indeksy analogów i przycisków; XR pomijamy.
+  return Array.from(connected||[]).find(g=>g&&g.connected&&g.mapping==='standard')||null;
+}
+AFRAME.registerComponent('desktop-gamepad',{
+  init:function(){
+    const T=AFRAME.THREE;
+    this.rig=document.querySelector('#rig').object3D;
+    this.camEl=document.querySelector('#camera');
+    this.forward=new T.Vector3();this.right=new T.Vector3();this.up=new T.Vector3(0,1,0);this.step=new T.Vector3();
+    this.previous=new Set();this.connectedIndex=null;
+    this.status=document.getElementById('gamepad-indicator');
+    this.statusText=document.getElementById('gamepad-status');
+    this.disconnect=()=>{this.previous.clear();this.connectedIndex=null;this.status.hidden=true;};
+    this.onDisconnected=e=>{if(e.gamepad?.index===this.connectedIndex)this.disconnect();};
+    addEventListener('gamepaddisconnected',this.onDisconnected);
+  },
+  tick:function(_time,delta){
+    const dt=Math.min(.06,delta/1000);if(!dt)return;
+    const scene=this.el.sceneEl;
+    // Nie przechwytujemy gamepadów podczas sesji WebXR (kontrolery gogli działają jak dotąd).
+    if(scene.renderer?.xr?.isPresenting){this.previous.clear();return;}
+    const gp=getDesktopGamepad();
+    if(!gp){if(this.connectedIndex!==null)this.disconnect();return;}
+    if(gp.index!==this.connectedIndex){
+      this.connectedIndex=gp.index;this.previous.clear();
+      this.status.hidden=false;
+      this.statusText.textContent='Kontroler połączony: '+(gp.id||'gamepad');
+    }
+    const down=i=>gamepadPressed(gp,i);
+    const newPress=i=>down(i)&&!this.previous.has(i);
+    const drawerOpen=document.getElementById('drawer').classList.contains('open');
+    const zoneOpen=!document.getElementById('zone-detail').hidden;
+    if(newPress(3))window.POLANA_MAP_STATE?.toggle(); // △ — zmiana perspektywy
+    if(newPress(1)){if(zoneOpen)closeZoneDetail();else if(drawerOpen)setDrawer(false);}
+    if(newPress(9)){
+      if(!document.getElementById('zone-detail').hidden)closeZoneDetail();
+      setDrawer(!document.getElementById('drawer').classList.contains('open'));
+    }
+    if(newPress(8)){
+      if(!document.getElementById('zone-detail').hidden)closeZoneDetail();
+      if(document.getElementById('drawer').classList.contains('open'))setDrawer(false);
+      document.getElementById('reset-view').click();
+    }
+    if(newPress(0)&&!document.getElementById('drawer').classList.contains('open')){
+      if(!document.getElementById('zone-detail').hidden)closeZoneDetail();
+      else openNearestZone(this.rig.position,GAMEPAD.nearDistance);
+    }
+    const relatedPressed=newPress(4),sourcePressed=newPress(5);
+    this.previous.clear();for(const i of [0,1,3,4,5,8,9])if(down(i))this.previous.add(i);
+    const isDrawerOpen=document.getElementById('drawer').classList.contains('open');
+    const isZoneOpen=!document.getElementById('zone-detail').hidden;
+    if(isDrawerOpen){
+      const l=stickWithDeadzone(gp.axes?.[0]||0,gp.axes?.[1]||0);
+      const r=stickWithDeadzone(gp.axes?.[2]||0,gp.axes?.[3]||0);
+      const scrollY=Math.abs(r.y)>Math.abs(l.y)?r.y:l.y;
+      const discrete=Number(down(13))-Number(down(12));
+      document.getElementById('drawer').scrollTop+=(scrollY+discrete)*GAMEPAD.zoomSpeed*dt;
+      return;
+    }
+    if(isZoneOpen){
+      // W kartach przykładów można również przewijać tekst kontrolerem.
+      // L1: powiązany projekt CAPHE; R1: źródło zewnętrzne, jeśli je dodano.
+      const r=stickWithDeadzone(gp.axes?.[2]||0,gp.axes?.[3]||0);
+      const discrete=Number(down(13))-Number(down(12));
+      document.getElementById('zone-detail').scrollTop+=(r.y+discrete)*GAMEPAD.zoomSpeed*dt;
+      if(relatedPressed&&!document.getElementById('practice-related').hidden)document.getElementById('practice-related').click();
+      if(sourcePressed&&!document.getElementById('practice-link').hidden)document.getElementById('practice-link').click();
+      return;
+    }
+    const l=stickWithDeadzone(gp.axes?.[0]||0,gp.axes?.[1]||0);
+    const r=stickWithDeadzone(gp.axes?.[2]||0,gp.axes?.[3]||0);
+    // Zachowujemy uzgodnioną korektę kierunku lewego analogu DualShock 4.
+    const x=clamp(-l.x+Number(down(15))-Number(down(14)),-1,1);
+    const z=clamp(l.y+Number(down(12))-Number(down(13)),-1,1);
+    const map=window.POLANA_MAP_STATE;
+    if(map?.isActive){
+      if(map.toMap&&!map.animating){
+        map.orbit(-r.x*GAMEPAD.lookSpeed*.70*dt,r.y*.78*dt);
+        const zoomInput=(down(6)?1:0)-(down(7)?1:0);
+        if(zoomInput)map.zoom(zoomInput*16*dt);
+        map.move(x,z,dt);
+      }
+      return;
+    }
+    const lc=this.camEl.components?.['look-controls'];
+    if(lc?.yawObject&&lc?.pitchObject){
+      lc.yawObject.rotation.y-=r.x*GAMEPAD.lookSpeed*dt;
+      lc.pitchObject.rotation.x=clamp(lc.pitchObject.rotation.x-r.y*GAMEPAD.lookSpeed*.76*dt,-GAMEPAD.pitchLimit,GAMEPAD.pitchLimit);
+      // Natychmiast użyj zaktualizowanego kierunku także do poruszania się.
+      lc.updateOrientation();
+    }
+    if(x===0&&z===0)return;
+    this.camEl.object3D.getWorldDirection(this.forward);
+    this.forward.y=0;if(this.forward.lengthSq()<.001)this.forward.set(0,0,-1);
+    this.forward.normalize();this.right.crossVectors(this.forward,this.up).normalize();
+    const turbo=gamepadPressed(gp,7)?GAMEPAD.turboMultiplier:1; // R2 – nieco szybszy spacer
+    this.step.copy(this.forward).multiplyScalar(z).addScaledVector(this.right,x).clampLength(0,1).multiplyScalar(CONFIG.moveSpeed*dt*turbo);
+    this.rig.position.add(this.step);
+    this.rig.position.x=clamp(this.rig.position.x,-31,31);
+    this.rig.position.z=clamp(this.rig.position.z,-119,14);
+  },
+  remove:function(){removeEventListener('gamepaddisconnected',this.onDisconnected);}
+});
+}
+let zoneFocusTimeout=null;
+function closeZoneDetail(){
+  const card=document.getElementById('zone-detail');
+  if(card.hidden)return;
+  card.hidden=true;card.setAttribute('aria-hidden','true');
+  document.getElementById('open-drawer').focus({preventScroll:true});
+}
+function openNearestZone(position,reach){
+  let found=null,best=reach;
+  for(const item of ALL_ZONES){
+    const dist=Math.hypot(position.x-item.pos[0],position.z-item.pos[2]);
+    if(dist<best){best=dist;found=item;}
+  }
+  if(!found){
+    const toast=document.getElementById('toast');
+    toast.textContent='Podejdź bliżej do skupiska, by otworzyć opis';
+    toast.classList.add('visible');
+    clearTimeout(zoneFocusTimeout);
+    zoneFocusTimeout=setTimeout(()=>toast.classList.remove('visible'),2400);
+    return;
+  }
+  openZoneDetail(found);
+}
+function openZoneDetail(found){
+  if(!found)return;
+  const node=document.getElementById('zone-detail');
+  const isExample=found.kind==='example';
+  node.classList.toggle('example-mode',isExample);
+  node.querySelector('.zone-kicker').textContent=isExample?'XR W PRAKTYCE · RZECZYWISTE PRZYKŁADY':'Odkryj tę perspektywę';
+  document.getElementById('zone-detail-title').textContent=isExample?found.cardTitle:found.text;
+  document.getElementById('zone-detail-subtitle').textContent=found.panelTitle;
+  const lines=document.getElementById('zone-detail-lines');
+  lines.replaceChildren();
+  if(isExample){
+    const p=document.createElement('p');p.textContent=found.cardDescription;lines.appendChild(p);
+  }else{
+    for(const line of found.panelLines){const p=document.createElement('p');p.textContent=line;lines.appendChild(p);}
+  }
+  document.getElementById('zone-detail-meta').textContent=found.panelMeta;
+  const extra=document.getElementById('zone-detail-extra');
+  extra.textContent=!isExample?(found.details||''):'';
+  extra.hidden=isExample||!found.details;
+  const card=document.getElementById('practice-card');card.hidden=!isExample;
+  const practiceNote=document.getElementById('practice-note');practiceNote.hidden=!isExample;
+  document.getElementById('practice-note-text').textContent=isExample?found.question:'';
+  const image=document.getElementById('practice-image'),placeholder=document.getElementById('practice-placeholder');
+  image.hidden=true;image.removeAttribute('src');image.alt='';placeholder.hidden=false;
+  if(isExample&&found.image){
+    // Obraz pochodzi wyłącznie ze wskazanego przez autora pliku lub adresu.
+    image.onload=()=>{image.hidden=false;placeholder.hidden=true;};
+    image.onerror=()=>{image.hidden=true;placeholder.hidden=false;};
+    image.alt=found.imageAlt||'Fotografia projektu: '+found.cardTitle;
+    image.src=found.image;
+  }
+  const link=document.getElementById('practice-link');
+  const url=typeof found.url==='string'?found.url.trim():'';
+  const permitted=/^https:\/\/[^\s]+$/i.test(url);
+  link.hidden=!isExample||!permitted;
+  if(permitted)link.href=url;else link.removeAttribute('href');
+  document.getElementById('practice-link-missing').hidden=!isExample||permitted;
+  document.getElementById('practice-controls').hidden=!isExample;
+  const related=document.getElementById('practice-related');
+  const sibling=found.related?getZoneById(found.related):null;
+  related.hidden=!isExample||!sibling;
+  related.textContent=sibling?'Zobacz powiązany projekt: '+sibling.cardTitle+' →':'';
+  related.onclick=sibling?()=>openZoneDetail(sibling):null;
+  node.hidden=false;node.setAttribute('aria-hidden','false');
+  node.focus({preventScroll:true});
+}
+function setDrawer(open){
+ const drawer=document.getElementById('drawer');const backdrop=document.getElementById('drawer-backdrop');
+ if(open&&!document.getElementById('zone-detail').hidden)closeZoneDetail();
+ drawer.classList.toggle('open',open);drawer.setAttribute('aria-hidden',String(!open));backdrop.classList.toggle('open',open);
+ document.getElementById('open-drawer').setAttribute('aria-expanded',String(open));
+ if(open){document.exitPointerLock?.();drawer.focus();}else document.getElementById('open-drawer').focus();
+}
+document.getElementById('open-drawer').addEventListener('click',()=>setDrawer(true));
+document.getElementById('close-drawer').addEventListener('click',()=>setDrawer(false));
+document.getElementById('drawer-backdrop').addEventListener('click',()=>setDrawer(false));
+document.getElementById('zone-detail-close').addEventListener('click',closeZoneDetail);
+document.getElementById('reset-view').addEventListener('click',()=>{
+  const scene=document.querySelector('a-scene');if(scene?.renderer?.xr?.isPresenting)return;
+  const rig=document.getElementById('rig');rig?.object3D?.position.set(...CONFIG.start);
+  const look=document.getElementById('camera')?.components?.['look-controls'];
+  if(look?.yawObject)look.yawObject.rotation.y=0;
+  if(look?.pitchObject)look.pitchObject.rotation.x=0;
+});
+document.addEventListener('keydown',e=>{
+ if(e.code==='KeyM'&&!e.repeat&&!['INPUT','TEXTAREA'].includes(e.target.tagName)){e.preventDefault();window.POLANA_MAP_STATE?.toggle();return;}
+ const map=window.POLANA_MAP_STATE;
+ const panelOpen=document.getElementById('drawer').classList.contains('open')||!document.getElementById('zone-detail').hidden;
+ if(map?.toMap&&!panelOpen){
+   if(['KeyQ','KeyC','PageUp','PageDown','Equal','NumpadAdd','Minus','NumpadSubtract'].includes(e.code)){
+     e.preventDefault();
+     if(!e.repeat){
+       if(e.code==='KeyQ')map.orbit(-.30,0);
+       if(e.code==='KeyC')map.orbit(.30,0);
+       if(e.code==='PageUp')map.orbit(0,.14);
+       if(e.code==='PageDown')map.orbit(0,-.14);
+       if(e.code==='Equal'||e.code==='NumpadAdd')map.zoom(-5);
+       if(e.code==='Minus'||e.code==='NumpadSubtract')map.zoom(5);
+     }
+     return;
+   }
+ }
+ if(e.code==='Escape'&&map?.toMap&&!panelOpen){map.setMode(false);return;}
+ if(e.code==='Escape'&&document.getElementById('drawer').classList.contains('open'))setDrawer(false);
+ if(e.code==='Escape'&&!document.getElementById('zone-detail').hidden)closeZoneDetail();
+ if(e.code==='KeyE'&&!e.repeat&&!document.getElementById('drawer').classList.contains('open')){
+   if(!document.getElementById('zone-detail').hidden)closeZoneDetail();
+   else openNearestZone(document.getElementById('rig').object3D.position,GAMEPAD.nearDistance);
+ }
+ if((e.code==='KeyI'||e.code==='KeyP')&&!e.repeat&&e.target.tagName!=='INPUT')setDrawer(!document.getElementById('drawer').classList.contains('open'));
+ if(e.code==='KeyR'&&!e.repeat&&!document.getElementById('drawer').classList.contains('open'))document.getElementById('reset-view').click();
+});
+</script>
+<a-scene
+ background="color: #dce8e3"
+ fog="type: exponential; color: #dce8e3; density: 0.012"
+ renderer="antialias: true; colorManagement: true; precision: highp"
+ vr-mode-ui="enabled: true"
+ loading-screen="dotsColor: #6f8a93; backgroundColor: #e7efea">
+ <a-entity id="meadow-ambientlight" light="type: hemisphere; color: #edf3f0; groundColor: #889781; intensity: 1.08"></a-entity>
+ <a-entity id="meadow-sunlight" light="type: directional; color: #f0ead9; intensity: 0.85" position="-36 35 -45"></a-entity>
+ <a-entity id="meadow" august-meadow></a-entity>
+ <a-entity id="wildlife" meadow-wildlife></a-entity>
+ <a-entity id="rig" position="0 0 10.3">
+   <a-camera id="camera" position="0 1.65 0" near="0.04" far="200" look-controls="pointerLockEnabled: false" wasd-controls="enabled: false"></a-camera>
+   <a-entity hand-controls="hand: left; handModelStyle: lowPoly; color: #88d6ff"></a-entity>
+   <a-entity hand-controls="hand: right; handModelStyle: lowPoly; color: #d8b4ff"></a-entity>
+ </a-entity>
+ <a-entity id="map-camera" camera="active: false; fov: 80; near: 0.1; far: 780" position="0 1.65 10.3"></a-entity>
+ <a-entity id="experience" program-swarm polana-map walking-navigation desktop-gamepad></a-entity>
+</a-scene>
+</body>
+</html>
