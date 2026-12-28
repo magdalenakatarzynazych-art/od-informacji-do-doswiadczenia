@@ -13,7 +13,7 @@ Koncepcja aplikacji opiera się na [sylabusie przedmiotu](https://sylabus.uj.edu
 
 Aplikacja przedstawia zagadnienia przedmiotu w postaci wirtualnej, porannej polany, po której można się swobodnie poruszać. Główna trasa prowadzi przez etapy procesu projektowo-badawczego: rozpoznanie sytuacji informacyjnej i doświadczania informacji, opracowanie scenariusza, wybór formy prototypu, planowanie diagnozy i projekt końcowy.
 
-Obok tej trasy znajdują się „wyspy praktyki”, czyli odrębne miejsca prezentujące przykłady projektowania i badań z wykorzystaniem XR. Należą do nich m.in. Transcultural Storytelling w CAPHE (Lizbona i Kraków), doświadczenia AR w Artivive, AR Hunt w CAPHE we współpracy z Narratologies oraz Information Recomposition w projekcie IMPULSE. Opisy, fotografie i odnośniki do materiałów źródłowych są stopniowo uzupełniane.
+Obok głównej trasy znajdują się „wyspy praktyki”, czyli odrębne miejsca prezentujące rzeczywiste przykłady projektowania i badania doświadczeń z wykorzystaniem XR. Należą do nich m.in. Dantean Echoes: Polish Reflections (Lizbona i Kraków, projekt CAPHE), doświadczenia AR w Artivive, AR Hunt w CAPHE we współpracy z Narratologies oraz Information Recomposition w projekcie IMPULSE. Wybrane przykłady wyposażono w przestrzenne tablice informacyjne zawierające fotografie, interaktywne karty ze szczegółami oraz odnośniki do dodatkowych materiałów dokumentacyjnych. Kolejne przykłady są stopniowo uzupełniane.
 
 ## Technologie
 
@@ -24,6 +24,10 @@ Aplikacja jest rozwijana jako **środowisko WebXR**, z wykorzystaniem:
 - **JavaScript, HTML i CSS**: interakcje, sterowanie i interfejs użytkownika.
 
 Scena obejmuje m.in. animowane skupiska punktów tworzące napisy, przestrzenne tablice informacyjne, reagującą na obecność użytkownika roślinność oraz elementy atmosferyczne.
+
+Przestrzenne tablice informacyjne wykorzystują dynamicznie generowane tekstury (CanvasTexture), łączące tekst i materiały wizualne. Wybrane fotografie osadzono bezpośrednio w aplikacji, aby zapewnić ich wyświetlanie na tablicach 3D niezależnie od osobnego wczytywania plików graficznych.
+
+Dodatkowe podstrony dokumentacyjne wykorzystują HTML, CSS i JavaScript, z responsywnym układem oraz interaktywnymi galeriami zdjęć.
 
 ## Sposoby eksploracji
 
@@ -51,6 +55,14 @@ Udostępnienie aplikacji na tym etapie umożliwia poznawanie jej kolejnych wersj
 Stroną startową jest plik **`index.html`**. Projekt może być udostępniany przez **GitHub Pages** — jako statyczna strona internetowa obsługiwana przez przeglądarkę. Plik `index.html` oraz katalog `assets/` (gdy zawiera zdjęcia i inne zasoby) należy umieścić w głównym katalogu repozytorium.
 
 Niektóre biblioteki i modele 3D mogą być pobierane z zewnętrznych źródeł; do poprawnego działania wszystkich funkcji potrzebne może być połączenie z internetem. Korzystanie z WebXR wymaga zgodnego urządzenia i bezpiecznego kontekstu HTTPS.
+
+## Dokumentacja wybranych doświadczeń XR
+
+Integralnym rozszerzeniem aplikacji są podstrony prezentujące wybrane realizacje projektowe:
+Dantean Echoes: Polish Reflections — Lizbona, 2025
+Dantean Echoes: Polish Reflections — Kraków, 2026
+
+Obie realizacje przygotowano w środowisku Spatial.io w ramach projektu CAPHE i wydarzeń Transcultural Storytelling. Podstrony mają charakter demonstracyjny i dokumentacyjny. Zawierają podstawowe informacje o realizacjach, kontekście ich powstania, zastosowanej technologii oraz galerie zdjęć. W przyszłości mogą zostać uzupełnione o materiały wideo. Są to statyczne strony internetowe, dostępne niezależnie od środowiska WebXR i niewymagające korzystania z gogli VR.
 
 ## Przedmiot i prowadzące
 
