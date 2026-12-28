@@ -69,6 +69,16 @@ Obie realizacje przygotowano w środowisku Spatial.io w ramach projektu [CAPHE](
 Autorski świat i studium przypadku badania doświadczenia informacyjnego w ramach projektu [IMPULSE](https://euimpulse.eu/) (WP1 / Task 1.1). Przykład adaptacji procedury badawczej do ograniczeń technicznych, czasowych, budżetowych i organizacyjnych, z wykorzystaniem technologii VR, obserwacji i ankiety. Scenariusz, realizacja świata i przeprowadzenie badania: Monika Krakowska i Magdalena Zych (UJ).
 - [Information Recomposition : opis przypadku w warunkach ograniczeń](https://magdalenakatarzynazych-art.github.io/od-informacji-do-doswiadczenia/impulse/information-recomposition.html)
 
+### AR Hunt
+
+Seria terenowych doświadczeń rozszerzonej rzeczywistości (AR) zrealizowanych w ramach projektu CAPHE w latach 2024–2025 we Florencji, Lizbonie, Nairobi i Krakowie. Doświadczenia wykorzystywały technologię WebAR, kody QR oraz markery wizualne rozmieszczone w przestrzeni fizycznej.
+- **Technologia AR i skanowanie 3D:** [Narratologies](https://narratologies.com/)
+- **Realizacja artystyczna:** studenci FBAUL
+- **Badania doświadczeń użytkowników:** Monika Krakowska, Magdalena Zych, Jakub Petri (UJ).
+Przykład ilustruje projektowanie badań doświadczeń użytkowników w warunkach terenowych oraz wykorzystanie ich w iteracyjnym rozwijaniu doświadczeń AR.
+- [AR Hunt: opis badań w ramach projektu CAPHE](https://magdalenakatarzynazych-art.github.io/od-informacji-do-doswiadczenia/ar-hunt/index.html)
+
+
 ## Przedmiot i prowadzące
 
 **Uniwersytet Jagielloński, Wydział Zarządzania i Komunikacji Społecznej**  
