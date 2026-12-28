@@ -11,17 +11,17 @@
 
 Koncepcja aplikacji opiera się na [sylabusie przedmiotu](https://sylabus.uj.edu.pl/pl/document/eac260af-97e9-4fef-a139-28260abf0113.pdf) oraz doświadczeniach dydaktycznych, projektowych i badawczych związanych z projektowaniem środowisk immersyjnych i badaniem doświadczania informacji. Inspiracje i przykłady zastosowań XR pochodzą m.in. z przedsięwzięć realizowanych w projekcie [CAPHE — *Communities and Artistic Participation in Hybrid Environments*](https://www.caphe.space/) oraz projekcie IMPULSE.
 
-Aplikacja przedstawia zagadnienia przedmiotu w postaci **wirtualnej, porannej polany**, po której można się swobodnie poruszać. Główna trasa prowadzi przez etapy procesu projektowo-badawczego: rozpoznanie sytuacji informacyjnej i doświadczania informacji, opracowanie scenariusza, wybór formy prototypu, planowanie diagnozy i projekt końcowy.
+Aplikacja przedstawia zagadnienia przedmiotu w postaci wirtualnej, porannej polany, po której można się swobodnie poruszać. Główna trasa prowadzi przez etapy procesu projektowo-badawczego: rozpoznanie sytuacji informacyjnej i doświadczania informacji, opracowanie scenariusza, wybór formy prototypu, planowanie diagnozy i projekt końcowy.
 
-Obok tej trasy znajdują się **„wyspy praktyki”** — odrębne miejsca prezentujące przykłady projektowania i badań z wykorzystaniem XR. Należą do nich m.in. Transcultural Storytelling w CAPHE (Lizbona i Kraków), doświadczenia AR w Artivive, AR Hunt w CAPHE we współpracy z Narratologies oraz Information Recomposition w projekcie IMPULSE. Opisy, fotografie i odnośniki do materiałów źródłowych są stopniowo uzupełniane.
+Obok tej trasy znajdują się „wyspy praktyki”, czyli odrębne miejsca prezentujące przykłady projektowania i badań z wykorzystaniem XR. Należą do nich m.in. Transcultural Storytelling w CAPHE (Lizbona i Kraków), doświadczenia AR w Artivive, AR Hunt w CAPHE we współpracy z Narratologies oraz Information Recomposition w projekcie IMPULSE. Opisy, fotografie i odnośniki do materiałów źródłowych są stopniowo uzupełniane.
 
 ## Technologie
 
 Aplikacja jest rozwijana jako **środowisko WebXR**, z wykorzystaniem:
 
-- **A-Frame** — tworzenie sceny 3D i obsługa środowiska VR;
-- **Three.js i WebGL** — renderowanie, efekty wizualne i animacje;
-- **JavaScript, HTML i CSS** — interakcje, sterowanie i interfejs użytkownika.
+- **A-Frame**: tworzenie sceny 3D i obsługa środowiska VR;
+- **Three.js i WebGL**: renderowanie, efekty wizualne i animacje;
+- **JavaScript, HTML i CSS**: interakcje, sterowanie i interfejs użytkownika.
 
 Scena obejmuje m.in. animowane skupiska punktów tworzące napisy, przestrzenne tablice informacyjne, reagującą na obecność użytkownika roślinność oraz elementy atmosferyczne.
 
@@ -38,11 +38,11 @@ Aplikację można poznawać na kilka sposobów:
 
 **Podstawowe sterowanie na komputerze:** `WASD` lub strzałki — ruch; mysz — rozglądanie; `E` — otwarcie opisu; `M` — zmiana perspektywy; `R` — powrót na początek. W izometrii możliwa jest dodatkowo regulacja kamery i przybliżenia.
 
-W trybie immersyjnym VR obraz jest prezentowany w goglach. Dostępność tego trybu zależy od urządzenia i przeglądarki; pełnoekranowy podgląd na monitorze **nie jest równoznaczny** z uruchomieniem sesji VR.
+W trybie immersyjnym VR obraz jest prezentowany w goglach. Dostępność tego trybu zależy od urządzenia i przeglądarki; pełnoekranowy podgląd na monitorze nie jest równoznaczny z uruchomieniem sesji VR.
 
 ## Work in Progress
 
-Projekt ma charakter **prototypu dydaktycznego i eksperymentalnego**. Jego rozwój obejmuje m.in. doskonalenie interakcji, warstwy wizualnej, dostępności różnych trybów eksploracji oraz prezentacji rzeczywistych zastosowań XR. Część fotografii, opisów przypadków i linków pozostaje do uzupełnienia.
+Projekt ma charakter prototypu dydaktycznego i eksperymentalnego. Jego rozwój obejmuje m.in. doskonalenie interakcji, warstwy wizualnej, dostępności różnych trybów eksploracji oraz prezentacji rzeczywistych zastosowań XR. Część fotografii, opisów przypadków i linków pozostaje do uzupełnienia.
 
 Udostępnienie aplikacji na tym etapie umożliwia poznawanie jej kolejnych wersji i obserwowanie zmian w sposobach przestrzennej prezentacji informacji. Historia modyfikacji jest dostępna w repozytorium GitHub.
 
