@@ -249,6 +249,7 @@
   <h3>XR w praktyce — przykłady naszych działań</h3>
   <p>Poza główną ścieżką znajdziesz sześć niewielkich wysp praktyki z ciepłymi, miedzianymi konstelacjami i drewnianymi podestami. Pokazują przykłady projektowania oraz badań XR: dwie powiązane odsłony <em>Dantean Echoes: Polish Reflections</em> w ramach Transcultural Storytelling (CAPHE, Lizbona i Kraków), Artivive, AR Hunt w CAPHE we współpracy z Narratologies, Information Recomposition w IMPULSE i miejsce na kolejny projekt VR. Podejdź do wyspy i naciśnij E / ✕ albo wybierz jej etykietę w izometrii, aby zobaczyć kartę ze zdjęciem i odnośnikiem.</p>
   <div class="drawer-item dantean-links"><h4>Dantean Echoes: Polish Reflections</h4><p>Scenariusz i realizacja: Monika Krakowska i Magdalena Zych (UJ). Dwie odsłony doświadczenia w Spatial.io.</p><p><a class="syllabus-link" href="dantean-echoes/lizbona.html">Lizbona 2025 — przedsionek i trzy światy ↗</a><br><a class="syllabus-link" href="dantean-echoes/krakow.html">Kraków 2026 — nowa Anabaza ↗</a></p></div>
+  <div class="drawer-item dantean-links"><h4>IMPULSE — Information Recomposition</h4><p>Autorski świat i badanie w Pracowni VR WZiKS UJ. Przykład adaptacji procedury do ograniczeń technicznych i projektowych.</p><p><a class="syllabus-link" href="impulse/information-recomposition.html">Information Recomposition — studium przypadku badawczego ↗</a></p></div>
   <p><em>Pozostałe przykłady XR w praktyce będą stopniowo uzupełniane.</em></p>
   <h3>Pomyśl o tym spacerze</h3>
   <p>Jak można byłoby zbadać Twoje własne doświadczenie podczas odkrywania tej polany? Wybierz jeden aspekt, sformułuj pytanie badawcze i rozważ, jakie dane pozwoliłyby na nie odpowiedzieć.</p>
@@ -273,8 +274,9 @@
   <button type="button" id="practice-related" hidden></button>
   <div id="practice-controls" class="practice-link-missing" hidden>Kontroler: prawy analog — przewijanie · L1 — powiązany przykład · R1 — link (jeśli dostępny) · ○ — zamknij.</div>
 </aside>
-<div class="fallback" id="aframe-fallback"><h2>Nie udało się uruchomić sceny A-Frame</h2><p>Sprawdź połączenie z Internetem i ponownie wczytaj stronę. Biblioteka A-Frame 1.8.0 jest pobierana z aframe.io.</p><p>Dokumentacja projektu Dantean Echoes jest dostępna także bez sceny 3D: <a href="dantean-echoes/lizbona.html">Lizbona 2025</a> · <a href="dantean-echoes/krakow.html">Kraków 2026</a>.</p></div>
+<div class="fallback" id="aframe-fallback"><h2>Nie udało się uruchomić sceny A-Frame</h2><p>Sprawdź połączenie z Internetem i ponownie wczytaj stronę. Biblioteka A-Frame 1.8.0 jest pobierana z aframe.io.</p><p>Dokumentacja projektu Dantean Echoes jest dostępna także bez sceny 3D: <a href="dantean-echoes/lizbona.html">Lizbona 2025</a> · <a href="dantean-echoes/krakow.html">Kraków 2026</a>.</p><p>Studium przypadku IMPULSE: <a href="impulse/information-recomposition.html">Information Recomposition</a>.</p></div>
 
+<script src="assets/impulse/panel-preview.js"></script>
 <script>
 'use strict';
 /* ================================================================
@@ -473,13 +475,13 @@ const XR_EXAMPLES = [
   {id:'impulse-vrlab',kind:'example',text:'IMPULSE',color:'#945c53',pos:[-19.8,2.52,-94.5],particles:1700,width:3.10,height:.88,
     panelTitle:'XR W PRAKTYCE / VR LAB · IMPULSE',panelLines:[
       'INFORMATION RECOMPOSITION',
-      'Przypadek badania doświadczenia w VR',
-      'w ramach projektu IMPULSE.'
-    ],panelMeta:'IMPULSE · VR LAB · BADANIA',
+      'Autorska przestrzeń badawcza w IMPULSE.',
+      'Badanie w warunkach ograniczeń.'
+    ],panelMeta:'IMPULSE · TASK 1.1 · LISTOPAD 2026',
     cardTitle:'IMPULSE — Information Recomposition',
-    cardDescription:'Przykład badania prowadzonego w pracowni VR w związku z przypadkiem Information Recomposition w projekcie IMPULSE. Szczegółową procedurę i wyniki można uzupełnić po wskazaniu dokumentacji.',
-    question:'Jakie aspekty doświadczania informacji w VR można rozpoznać, a jakich nie da się ustalić na podstawie pojedynczego pomiaru?',
-    image:'', imageAlt:'', url:''},
+    cardDescription:'Przypadek obejmuje autorski świat Information Recomposition na platformie IMPULSE oraz badanie doświadczeń użytkowników w Pracowni VR WZiKS UJ. Zarówno świat, jak i procedurę badawczą dostosowano do ograniczeń technicznych i projektowych. W badaniu wykorzystano obserwację oraz ankietę.',
+    question:'Jak zaprojektować wykonalne badanie doświadczenia informacyjnego, gdy platforma nie udostępnia potrzebnych logów zachowań, a warunki organizacyjne ograniczają dobór metod?',
+    image:'assets/impulse/world-overview.webp', imageAlt:'Widok autorskiego świata Information Recomposition w IMPULSE', url:'impulse/information-recomposition.html'},
   {id:'vr-future',kind:'example',text:'VR · WKRÓTCE',color:'#a17b55',pos:[20.2,2.52,-107.5],particles:1950,width:3.75,height:.82,
     panelTitle:'XR W PRAKTYCE / PRZYSZŁY PROJEKT',panelLines:[
       'NOWY PRZYKŁAD VR',
@@ -583,15 +585,15 @@ function panelApproach(item){
   if(Math.abs(item.pos[0])<2)return [0,1];
   return [item.pos[0]<0?.86:-.86,.50];
 }
-// Podglądy Lizbony i Krakowa zapisane jako niewielkie, gotowe piksele RGB
-// w bloku xr-embedded-previews na końcu HTML. Nie wymagają Image, TextureLoader,
-// pobierania pliku, CORS ani aktualizacji tekstury po jej pierwszym renderze.
+// Podglądy Lizbony i Krakowa: gotowe piksele RGB w bloku xr-embedded-previews.
+// Podgląd IMPULSE: gotowe piksele RGB w assets/impulse/panel-preview.js.
+// Wszystkie są dostępne przed utworzeniem tekstury, bez asynchronicznego dekodowania obrazu.
 let embeddedPreviewData=null;
 function getEmbeddedPanelPreview(item){
   if(embeddedPreviewData===null){
     embeddedPreviewData=JSON.parse(document.getElementById('xr-embedded-previews')?.textContent||'{}');
   }
-  const preview=embeddedPreviewData[item.id];
+  const preview=embeddedPreviewData[item.id]||(item.id==='impulse-vrlab'?window.IMPULSE_PANEL_PREVIEW:null);
   if(!preview||preview.path!==item.image)return null;
   const bytes=atob(preview.rgb),w=preview.width,h=preview.height;
   if(bytes.length!==w*h*3)throw new Error('Nieprawidłowe dane miniatury '+item.id);
@@ -2539,7 +2541,7 @@ function openZoneDetail(found){
   }
   const link=document.getElementById('practice-link');
   const url=typeof found.url==='string'?found.url.trim():'';
-  const localProject=/^dantean-echoes\/(lizbona|krakow)\.html$/.test(url);
+  const localProject=/^dantean-echoes\/(lizbona|krakow)\.html$/.test(url)||url==='impulse/information-recomposition.html';
   const permitted=localProject||/^https:\/\/[^\s]+$/i.test(url);
   link.textContent=localProject?'Zobacz dokumentację projektu →':'Otwórz źródło ze szczegółami ↗';
   link.target=localProject?'_self':'_blank';

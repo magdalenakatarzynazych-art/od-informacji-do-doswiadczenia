@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Information Recomposition — autorskie środowisko badawcze i projektowanie badania doświadczenia informacyjnego w ramach IMPULSE.">
+  <title>Information Recomposition — IMPULSE | XR w praktyce</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="gallery.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="back" href="../index.html">← Wróć do prezentacji przedmiotu</a>
+      <span class="header-mark">XR w praktyce · IMPULSE</span>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="page-title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Studium przypadku badawczego · WP1 / Task 1.1</p>
+          <h1 id="page-title">Information<br>Recomposition</h1>
+          <p class="hero-lead">Projektowanie badania doświadczenia informacyjnego w warunkach ograniczeń.</p>
+          <p class="intro">Autorski świat na platformie IMPULSE, przygotowany zgodnie ze scenariuszem badawczym i wykorzystany w badaniu w pracowni VR Uniwersytetu Jagiellońskiego.</p>
+          <a class="hero-link" href="#badanie">Jak zaprojektowano badanie? ↓</a>
+        </div>
+        <figure class="hero-image">
+          <a class="photo" href="../assets/impulse/world-overview.webp" aria-label="Powiększ zdjęcie: Widok świata Information Recomposition"><img src="../assets/impulse/world-overview.webp" width="981" height="551" alt="Widok przestrzeni wirtualnej z obiektami, kolumnami i ścieżkami w świecie Information Recomposition."><span class="zoom-label" aria-hidden="true">Powiększ ↗</span></a>
+          <figcaption>Information Recomposition — widok świata z etapu przygotowania.</figcaption>
+        </figure>
+      </div>
+    </section>
+    <div class="wrap">
+      <dl class="facts">
+        <div><dt>Projekt</dt><dd><a href="https://euimpulse.eu/" target="_blank" rel="noopener noreferrer">IMPULSE ↗</a> · WP1 / Task 1.1</dd></div>
+        <div><dt>Realizacja badania</dt><dd>Listopad 2026<br>Pracownia VR WZiKS UJ</dd></div>
+        <div><dt>Scenariusz, świat i realizacja badania</dt><dd>Monika Krakowska<br>Magdalena Zych</dd></div>
+      </dl>
+      <section class="section split" aria-labelledby="swiat">
+        <div>
+          <p class="eyebrow accent">Środowisko</p>
+          <h2 id="swiat">Własny świat jako środowisko badania</h2>
+          <p>Information Recomposition powstał w narzędziach <a href="http://multiverse.dcarts.uoa.gr:65326/" target="_blank" rel="noopener noreferrer">platformy IMPULSE Multiverse ↗</a> jako autorska przestrzeń łącząca cyfrowe reprezentacje dziedzictwa kulturowego z innymi formami prezentacji informacji. Świat zaprojektowano zgodnie z przyjętym scenariuszem i możliwościami technicznymi platformy, z myślą o badaniu doświadczeń użytkowników.</p>
+        </div>
+        <figure class="object-image">
+          <a class="photo" href="../assets/impulse/book-point-cloud.webp" aria-label="Powiększ zdjęcie: Cyfrowa reprezentacja księgi"><img src="../assets/impulse/book-point-cloud.webp" width="730" height="530" loading="lazy" alt="Model cyfrowy otwartej księgi w postaci chmury punktów."><span class="zoom-label" aria-hidden="true">Powiększ ↗</span></a>
+          <figcaption>Przykład cyfrowej reprezentacji obiektu w świecie Information Recomposition.</figcaption>
+        </figure>
+      </section>
+      <section class="section" id="badanie" aria-labelledby="badanie-title">
+        <p class="eyebrow accent">Projektowanie procedury</p>
+        <h2 id="badanie-title">Od założeń do wykonalnego badania</h2>
+        <p class="section-lead">Dobór metod uwzględniał możliwości i stabilność platformy, a także ramy czasowe, budżetowe i dostęp do uczestników, wynikający m.in. z podziału zadań w projekcie.</p>
+        <div class="study-grid">
+          <div class="decisions">
+            <article>
+              <h3>Konfiguracja środowiska PC VR</h3>
+              <p>Immersyjną wersję aplikacji IMPULSE uruchomiono lokalnie na komputerach w Pracowni VR WZiKS UJ. Gogle <strong>HTC VIVE Focus 3</strong> połączono ze stanowiskami przewodowo przez USB-C, korzystając z VIVE Business Streaming i środowiska SteamVR. Eksploracja odbywała się w VR z użyciem gogli i kontrolerów; wykorzystano również tryb desktopowy, umożliwiający m.in. edycję elementów świata.</p>
+              <p class="tech-spec"><strong>Stanowiska:</strong> Dell Pro Max Tower T2, Intel Core Ultra 9 285K, 32 GB RAM, NVIDIA RTX 4000 Ada Generation (20 GB VRAM), Windows 11 Pro.</p>
+            </article>
+            <article>
+              <h3>Rejestracja przebiegu interakcji</h3>
+              <p>Za pomocą OBS Studio rejestrowano obraz wyświetlany na monitorach stanowisk podczas korzystania z platformy, zarówno w trybie immersyjnym, jak i desktopowym. Nagrania pozwoliły uzupełnić obserwację prowadzoną na żywo o późniejszą analizę widocznych na ekranie działań i interakcji.</p>
+            </article>
+            <article><h3>Brak dostępu do logów zachowań</h3><p>Wobec braku automatycznej rejestracji potrzebnych danych behawioralnych wykorzystano obserwację bezpośrednią i obserwację na podstawie nagrań. Pozyskany materiał nie jest jednak pełnym odpowiednikiem logów zdarzeń.</p></article>
+            <article><h3>Rezygnacja z eye trackingu</h3><p>Planowany pomiar ruchu oczu nie został włączony do badania ze względu na niestabilność połączenia z platformą oraz uwarunkowania czasowe i organizacyjne.</p></article>
+          </div>
+          <figure class="lab-image">
+            <a class="photo" href="../assets/impulse/lab-workstation.webp" aria-label="Powiększ zdjęcie: Stanowisko w Pracowni VR WZiKS UJ"><img src="../assets/impulse/lab-workstation.webp" width="864" height="648" loading="lazy" alt="Stanowisko komputerowe i gogle VR w pracowni WZiKS UJ, z uruchomionym środowiskiem wirtualnym."><span class="zoom-label" aria-hidden="true">Powiększ ↗</span></a>
+            <figcaption>Stanowisko w Pracowni VR WZiKS UJ.</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="section" aria-labelledby="metody">
+        <p class="eyebrow accent">Pozyskiwanie danych</p>
+        <h2 id="metody">Obserwacja i ankieta</h2>
+        <div class="methods">
+          <article>
+            <h3>Obserwacja: dziewięć wymiarów Spradleya</h3>
+            <p>Podstawą schematu wypracowanego w deliverable D1.1 (Task 1.1) była koncepcja dziewięciu wymiarów obserwacji Jamesa P. Spradleya (1980): przestrzeń, uczestnicy, aktywności, obiekty, pojedyncze działania, zdarzenia, czas, cele i odczucia.</p>
+            <p>Na potrzeby tego studium przypadku zastosowano uproszczoną wersję schematu, porządkując materiał obserwacyjny według czterech głównych obszarów:</p>
+            <dl class="observation-fields">
+              <div><dt>Identification</dt><dd>Kontekst i warunki obserwacji.</dd></div>
+              <div><dt>Events</dt><dd>Przebieg i zdarzenia podczas sesji.</dd></div>
+              <div><dt>Activities</dt><dd>Interakcje społeczne, korzystanie z informacji i narzędzi, działania na obiektach, poruszanie się i zmiany perspektywy.</dd></div>
+              <div><dt>Goals</dt><dd>Cele działań, interpretowane ostrożnie na podstawie obserwacji.</dd></div>
+            </dl>
+            <p class="method-note">Schemat adaptuje ramę Spradleya, ale nie oznacza odrębnego pomiaru wszystkich dziewięciu wymiarów. Sam zapis ekranu nie pozwala ustalić kierunku spojrzenia, rozumienia informacji ani intencji uczestnika.</p>
+          </article>
+          <article>
+            <h3>Ankieta: MaxDiff (Best–Worst Scaling)</h3>
+            <p>Wykorzystano podejście <strong>Maximum Difference Scaling (MaxDiff)</strong>, określane także jako Best–Worst Scaling (BWS). W kolejnych zestawach stwierdzeń odnoszących się do doświadczenia z platformą uczestnik wskazuje stwierdzenie, które <em>najbardziej</em> (Most) i które <em>najmniej</em> (Least) odpowiada jego doświadczeniu.</p>
+            <div class="maxdiff-example" aria-label="Dwa rodzaje wyboru w MaxDiff">
+              <div><strong>Most</strong><span>Najbardziej odpowiada doświadczeniu</span></div>
+              <div><strong>Least</strong><span>Najmniej odpowiada doświadczeniu</span></div>
+            </div>
+            <p>W przeciwieństwie do niezależnego oceniania każdego stwierdzenia na skali, powtarzane zadania wyboru pozwalają różnicować stwierdzenia pod względem ich względnego dopasowania do doświadczeń użytkowników. Nie jest to pomiar bezwzględnego natężenia ocen.</p>
+            <p>Punktem wyjścia była ankieta opracowana przez Monikę Krakowską i Magdalenę Zych, uzgadniana z innymi zespołami IMPULSE, zwłaszcza WP2. W badaniu Information Recomposition wykorzystano adaptację kwestionariusza do formatu MaxDiff przygotowaną przez Marka Deję.</p>
+          </article>
+        </div>
+        <div class="method-references">
+          <h3>Podstawy metodologiczne</h3>
+          <ul>
+            <li>Spradley, J. P. (1980). <a href="https://catalog.library.tamu.edu/Record/in00000012454/Description"><em>Participant observation</em></a>. Holt, Rinehart and Winston.</li>
+            <li>Flynn, T. N., Louviere, J. J., Peters, T. J., &amp; Coast, J. (2007). Best–worst scaling: What it can do for health care research and how to do it. <em>Journal of Health Economics, 26</em>(1), 171–189. <a href="https://doi.org/10.1016/j.jhealeco.2006.04.002">DOI</a>.</li>
+          </ul>
+        </div>
+      </section>
+      <aside class="publication">
+        <h2>Wyniki i dalsze publikacje</h2>
+        <p>Wyniki zostaną przedstawione w raporcie projektowym (deliverable) oraz mogą stanowić podstawę dalszych publikacji autorów badań i analiz. Ta strona jest skróconą prezentacją przypadku, a nie pełnym opisem procedury ani raportem z wyników.</p>
+      </aside>
+    </div>
+  </main>
+  <footer class="footer"><div class="wrap footer-inner"><a href="../index.html">← Od informacji do doświadczenia</a><span>Projektowanie i diagnozowanie doświadczania informacyjnego</span></div></footer>
+  <dialog id="lightbox" aria-label="Powiększone zdjęcie">
+    <div class="lightbar"><span id="counter" aria-live="polite"></span><button type="button" class="close" aria-label="Zamknij galerię">×</button></div>
+    <div class="lightbody"><button type="button" class="prev" aria-label="Poprzednie zdjęcie">‹</button><img id="large-image" alt=""><button type="button" class="next-image" aria-label="Następne zdjęcie">›</button></div>
+    <p id="lightcaption"></p>
+  </dialog>
+</body>
+</html>
