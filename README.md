@@ -59,8 +59,8 @@ Niektóre biblioteki i modele 3D mogą być pobierane z zewnętrznych źródeł;
 ## Dokumentacja wybranych doświadczeń XR
 
 Integralnym rozszerzeniem aplikacji są podstrony prezentujące wybrane realizacje projektowe:
-Dantean Echoes: Polish Reflections — Lizbona, 2025
-Dantean Echoes: Polish Reflections — Kraków, 2026
+- [Dantean Echoes — Lizbona, 2025](https://magdalenakatarzynazych-art.github.io/od-informacji-do-doswiadczenia/dantean-echoes/lizbona.html)
+- [Dantean Echoes — Kraków, 2026](https://magdalenakatarzynazych-art.github.io/od-informacji-do-doswiadczenia/dantean-echoes/krakow.html)
 
 Obie realizacje przygotowano w środowisku Spatial.io w ramach projektu CAPHE i wydarzeń Transcultural Storytelling. Podstrony mają charakter demonstracyjny i dokumentacyjny. Zawierają podstawowe informacje o realizacjach, kontekście ich powstania, zastosowanej technologii oraz galerie zdjęć. W przyszłości mogą zostać uzupełnione o materiały wideo. Są to statyczne strony internetowe, dostępne niezależnie od środowiska WebXR i niewymagające korzystania z gogli VR.
 
