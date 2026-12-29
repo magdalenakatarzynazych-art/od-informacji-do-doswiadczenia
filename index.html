@@ -293,6 +293,15 @@
    Technika: A-Frame 1.8.0, THREE.Points + shadery GPU, CanvasTexture.
    Bez śledzenia dłoni, fizyki, raycasterów i innych dodatków.
    ================================================================ */
+// Pełny ekran przeglądarkowy (również przycisk A-Frame) nie jest sesją WebXR.
+// Stan vr-mode i zdarzenie enter-vr mogą wystąpić bez aktywnych gogli.
+function isImmersiveXR(scene){
+  const xr=scene?.renderer?.xr;
+  return !!(xr?.isPresenting||xr?.getSession?.());
+}
+function isDesktopFullscreen(){
+  return !!(document.fullscreenElement||document.webkitFullscreenElement||document.mozFullScreenElement||document.msFullscreenElement);
+}
 const CONFIG = {
   moveSpeed: 3.65,
   revealDistance: 4.35,
@@ -1931,7 +1940,7 @@ AFRAME.registerComponent('program-swarm',{
  },
  desktopPanelAvailable:function(){
   const scene=this.el.sceneEl,map=window.POLANA_MAP_STATE;
-  return !!(this.panelCanvas&&scene.camera&&!scene.renderer?.xr?.isPresenting&&!scene.is('vr-mode')&&
+  return !!(this.panelCanvas&&scene.camera&&!isImmersiveXR(scene)&&
     !map?.isActive&&!map?.toMap&&!map?.animating&&document.getElementById('zone-detail').hidden&&
     !document.getElementById('drawer').classList.contains('open'));
  },
@@ -2088,10 +2097,12 @@ AFRAME.registerComponent('polana-map',{
       ['iso-fit-all',()=>this.fitAll()]
     ];
     for(const [id,fn] of binds){const b=document.getElementById(id);b.addEventListener('click',fn);this.buttonActions.push([b,fn]);}
-    this.onEnterVR=()=>{this.forceReturn();this.button.disabled=true;this.button.title='Izometria dostępna w widoku komputerowym';};
-    this.onExitVR=()=>{this.button.disabled=false;this.button.title='Widok izometryczny (M)';};
-    this.scene.addEventListener('enter-vr',this.onEnterVR);
-    this.scene.addEventListener('exit-vr',this.onExitVR);
+    // Zdarzenia A-Frame obejmują też zwykły fullscreen. Stan sprawdzamy
+    // ponownie w tick(), ponieważ uruchamianie sesji WebXR jest asynchroniczne.
+    this.immersiveXR=false;
+    this.onXRModeChange=()=>this.syncImmersiveMode();
+    this.scene.addEventListener('enter-vr',this.onXRModeChange);
+    this.scene.addEventListener('exit-vr',this.onXRModeChange);
     this.onPointerDown=e=>{
       if(!this.toMap||this.animating||document.getElementById('drawer').classList.contains('open')||!document.getElementById('zone-detail').hidden)return;
       if(e.pointerType==='mouse'&&e.button!==0&&e.button!==2)return;
@@ -2212,13 +2223,21 @@ AFRAME.registerComponent('polana-map',{
     this.rig.object3D.position.x=clamp(this.rig.object3D.position.x,-31,31);
     this.rig.object3D.position.z=clamp(this.rig.object3D.position.z,-119,14);
   },
+  syncImmersiveMode:function(){
+    const immersive=isImmersiveXR(this.scene);
+    if(immersive===this.immersiveXR)return;
+    this.immersiveXR=immersive;
+    if(immersive)this.forceReturn();
+    this.button.disabled=immersive;
+    this.button.title=immersive?'Izometria dostępna w widoku komputerowym':'Widok izometryczny (M)';
+  },
   toggle:function(){
-    if(this.scene.renderer?.xr?.isPresenting)return;
+    if(isImmersiveXR(this.scene))return;
     if(document.getElementById('drawer').classList.contains('open'))return;
     this.setMode(!this.toMap);
   },
   setMode:function(shouldMap){
-    if(this.scene.renderer?.xr?.isPresenting)return;
+    if(isImmersiveXR(this.scene))return;
     if(this.toMap===shouldMap&&this.isActive===shouldMap)return;
     const camera=this.overview.getObject3D('camera');if(!camera)return;
     if(shouldMap){
@@ -2284,6 +2303,7 @@ AFRAME.registerComponent('polana-map',{
     return visible?{x:px,y:py}:null;
   },
   tick:function(time,delta){
+    this.syncImmersiveMode();
     if(!this.isActive)return;
     const dt=Math.max(0,Math.min(80,delta||0));
     const seconds=dt/1000;
@@ -2374,8 +2394,8 @@ AFRAME.registerComponent('polana-map',{
     this.button.removeEventListener('click',this.onClick);
     this.currentBtn.removeEventListener('click',this.onCurrent);
     for(const [b,fn] of this.buttonActions)b.removeEventListener('click',fn);
-    this.scene.removeEventListener('enter-vr',this.onEnterVR);
-    this.scene.removeEventListener('exit-vr',this.onExitVR);
+    this.scene.removeEventListener('enter-vr',this.onXRModeChange);
+    this.scene.removeEventListener('exit-vr',this.onXRModeChange);
     this.scene.removeEventListener('renderstart',this.setupCanvas);
     if(this.canvasBound){
       this.canvas.removeEventListener('pointerdown',this.onPointerDown);
@@ -2471,9 +2491,10 @@ AFRAME.registerComponent('desktop-gamepad',{
   tick:function(_time,delta){
     const dt=Math.min(.06,Math.max(0,delta/1000));if(!dt||!this.nav)return;
     const scene=this.el.sceneEl;
-    // Nie przechwytujemy kontrolerów gogli. W ukrytej/nieaktywnej karcie
-    // zerujemy stan przycisków, zapobiegając klikom po powrocie.
-    if(scene.renderer?.xr?.isPresenting||scene.is('vr-mode')||document.hidden||!document.hasFocus()){
+    // Nie przechwytujemy kontrolerów gogli. Zwykły fullscreen nadal
+    // obsługujemy przez Gamepad API, nawet podczas przejściowej utraty
+    // fokusu po kliknięciu przycisku pełnego ekranu. Ukryte karty blokujemy.
+    if(isImmersiveXR(scene)||document.hidden||(!document.hasFocus()&&!isDesktopFullscreen())){
       this.nav.suspend();this.pointerMode=false;return;
     }
     const gp=XRPadNav.getPad();
@@ -2668,7 +2689,7 @@ document.getElementById('close-drawer').addEventListener('click',()=>setDrawer(f
 document.getElementById('drawer-backdrop').addEventListener('click',()=>setDrawer(false));
 document.getElementById('zone-detail-close').addEventListener('click',closeZoneDetail);
 document.getElementById('reset-view').addEventListener('click',()=>{
-  const scene=document.querySelector('a-scene');if(scene?.renderer?.xr?.isPresenting)return;
+  const scene=document.querySelector('a-scene');if(isImmersiveXR(scene))return;
   const rig=document.getElementById('rig');rig?.object3D?.position.set(...CONFIG.start);
   const look=document.getElementById('camera')?.components?.['look-controls'];
   if(look?.yawObject)look.yawObject.rotation.y=0;
