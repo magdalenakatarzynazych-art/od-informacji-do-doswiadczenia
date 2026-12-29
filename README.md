@@ -44,6 +44,16 @@ Aplikację można poznawać na kilka sposobów:
 
 W trybie immersyjnym VR obraz jest prezentowany w goglach. Dostępność tego trybu zależy od urządzenia i przeglądarki; pełnoekranowy podgląd na monitorze nie jest równoznaczny z uruchomieniem sesji VR.
 
+## Środowisko wirtualne
+
+Scenografia została zaprojektowana jako otwarta polana, sprzyjająca swobodnej eksploracji i koncentracji na prezentowanych treściach. Środowisko obejmuje m.in.:
+- drewniane ogrodzenie wyznaczające granice dostępnej przestrzeni;
+- wieloplanowy krajobraz wykorzystujący perspektywę atmosferyczną;
+- proceduralnie generowaną roślinność o zróżnicowanej geometrii, kolorystyce i animacji;
+- dynamiczne efekty wiatru oraz reakcje roślinności na obecność użytkownika;
+- animacje ptaków lecących w formacji klucza oraz sarny przemieszczającej się przez polanę i przeskakującej ogrodzenie.
+Warstwa wizualna jest rozwijana z uwzględnieniem czytelności informacji, komfortu eksploracji oraz ograniczeń wydajnościowych środowisk WebXR. W renderowaniu roślinności wykorzystywany jest mechanizm LOD (Level of Detail), dostosowujący szczegółowość geometrii do odległości od użytkownika.
+
 ## Work in Progress
 
 Projekt ma charakter prototypu dydaktycznego i eksperymentalnego. Jego rozwój obejmuje m.in. doskonalenie interakcji, warstwy wizualnej, dostępności różnych trybów eksploracji oraz prezentacji rzeczywistych zastosowań XR. Część fotografii, opisów przypadków i linków pozostaje do uzupełnienia.
