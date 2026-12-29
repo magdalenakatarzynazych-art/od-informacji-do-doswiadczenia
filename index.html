@@ -8,6 +8,8 @@
 <meta name="description" content="Interaktywna polana XR: projektowanie scenariusza i prototypu oraz planowanie diagnozy wybranego aspektu doświadczania informacyjnego.">
 <!-- Jedyna zewnętrzna zależność. Do uruchomienia wymagany dostęp do Internetu. -->
 <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+<link rel="stylesheet" href="assets/gamepad-navigation.css?v=2">
+<script src="assets/gamepad-navigation.js?v=2"></script>
 <style>
   :root {color-scheme:light;--ink:#173544;--muted:#5d7480;--navy:#eef4f0;--cyan:#245f67;--violet:#655a91;--peach:#855e47;}
   *{box-sizing:border-box}
@@ -171,7 +173,7 @@
     <button type="button" class="hud-btn" id="open-drawer" aria-expanded="false" aria-controls="drawer">O przedmiocie <span aria-hidden="true">☰</span></button>
   </div>
   <div class="footer">
-    <div class="help"><strong>WASD / strzałki</strong> — spacer · <strong>mysz / dotyk</strong> — rozglądanie · <strong>kliknij tablicę lub E</strong> — opis<br><strong>Gamepad:</strong> lewy analog — ruch · prawy — widok · ✕ — opis · ○ — zamknij · OPTIONS — informator · SHARE — start<br><strong>VR</strong> — rozglądanie głową i ruch lewym joystickiem. <strong>M / △</strong> — izometria. Obie perspektywy umożliwiają zwiedzanie.</div>
+    <div class="help"><strong>WASD / strzałki</strong> — spacer · <strong>mysz / dotyk</strong> — rozglądanie · <strong>kliknij tablicę lub E</strong> — opis<br><strong>Gamepad:</strong> lewy analog — ruch · prawy — widok · ✕ — opis · □ — kursor · touchpad — kursor / klik (jeśli obsługiwany) · ○ — zamknij · OPTIONS — informator · SHARE — start<br><strong>VR</strong> — rozglądanie głową i ruch lewym joystickiem. <strong>M / △</strong> — izometria. Obie perspektywy umożliwiają zwiedzanie.</div>
     <div class="progress" aria-label="Odkryte główne etapy projektu">
       <div class="step" id="progress-situation"><i></i>Sytuacja</div>
       <div class="step" id="progress-experience"><i></i>Doświadczanie</div>
@@ -184,7 +186,7 @@
   <div class="toast" role="status" aria-live="polite" id="toast"></div>
   <div id="gamepad-indicator" class="gamepad-indicator" role="status" aria-live="polite" hidden>
     <span class="signal" aria-hidden="true"></span><strong id="gamepad-status">Kontroler połączony</strong>
-    <span class="control-map"> · Lewy analog: ruch · prawy: kamera · ✕: opis · △: perspektywa · OPTIONS: informator</span>
+    <span class="control-map"> · □: kursor / spacer · touchpad: ruch / klik · w panelu: lewy analog — kursor, prawy — przewijanie, ✕ — wybór, ○ — powrót</span>
   </div>
   <div class="joystick" aria-label="Przyciski ruchu dla urządzeń dotykowych">
     <button data-direction="forward" aria-label="Naprzód">↑</button>
@@ -215,12 +217,13 @@
     <div id="map-current-hint"></div>
     <button type="button" id="map-current-open">Otwórz opis · E / ✕</button>
   </div>
-  <div class="map-footnote"><strong>WASD / lewy analog</strong> — ruch · <strong>przeciągnij / prawy analog</strong> — obrót i kąt · <strong>kółko / L2–R2</strong> — przybliżenie · <strong>M / △</strong> — spacer pierwszoosobowy</div>
+  <div class="map-footnote"><strong>WASD / lewy analog</strong> — ruch · <strong>przeciągnij / prawy analog</strong> — obrót i kąt · <strong>kółko / L2–R2</strong> — przybliżenie · <strong>M / △</strong> — spacer pierwszoosobowy · <strong>□</strong> — kursor</div>
 </div>
 <div id="drawer-backdrop" class="drawer-backdrop"></div>
 <aside id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true" tabindex="-1">
   <button class="drawer-close" id="close-drawer" aria-label="Zamknij informator">×</button>
   <div class="drawer-overline">Zarządzanie informacją · studia I stopnia</div>
+  <p class="pad-panel-help" hidden>Kontroler: touchpad / lewy analog — kursor · prawy analog / ↑↓ — przewijanie · ←→ — wybór odnośnika · ✕ — otwórz · ○ — zamknij.</p>
   <h2 id="drawer-title">Projektowanie i diagnozowanie doświadczania informacyjnego</h2>
   <p>Projektujesz sytuację, w której człowiek doświadcza informacji w środowisku cyfrowym lub wirtualnym. Przygotowujesz scenariusz i prototyp, a następnie koncepcję zbadania <strong>wybranego aspektu</strong> tego doświadczenia. Technologia jest narzędziem realizacji zamierzonego celu, nie celem samym w sobie.</p>
   <div class="quickfacts"><div><b>IV</b><small>semestr</small></div><div><b>2</b><small>ECTS</small></div><div><b>15</b><small>godz. zajęć</small></div></div>
@@ -273,7 +276,7 @@
   <a id="practice-link" class="practice-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Otwórz źródło ze szczegółami ↗</a>
   <div id="practice-link-missing" class="practice-link-missing" hidden>Odnośnik do źródła zostanie dodany po uzupełnieniu materiałów.</div>
   <button type="button" id="practice-related" hidden></button>
-  <div id="practice-controls" class="practice-link-missing" hidden>Kontroler: prawy analog — przewijanie · L1 — powiązany przykład · R1 — link (jeśli dostępny) · ○ — zamknij.</div>
+  <div id="practice-controls" class="practice-link-missing" hidden>Kontroler: touchpad / lewy analog — kursor · ✕ / naciśnięcie touchpadu — wybór · prawy analog / ↑↓ — przewijanie · ←→ — wybór odnośnika · L1 — powiązany przykład · R1 — link · ○ — zamknij.</div>
 </aside>
 <div class="fallback" id="aframe-fallback"><h2>Nie udało się uruchomić sceny A-Frame</h2><p>Sprawdź połączenie z Internetem i ponownie wczytaj stronę. Biblioteka A-Frame 1.8.0 jest pobierana z aframe.io.</p><p>Dokumentacja projektu Dantean Echoes jest dostępna także bez sceny 3D: <a href="dantean-echoes/lizbona.html">Lizbona 2025</a> · <a href="dantean-echoes/krakow.html">Kraków 2026</a>.</p><p>Studium przypadku IMPULSE: <a href="impulse/information-recomposition.html">Information Recomposition</a>.</p><p>Studium przypadku CAPHE: <a href="ar-hunt/index.html">AR Hunt — Narratologies</a>.</p></div>
 
@@ -1362,6 +1365,7 @@ AFRAME.registerComponent('meadow-wildlife', {
     const T=AFRAME.THREE;
     this.T=T;this.active=WILDLIFE.enabled;
     this.rng=seeded(783412);
+    this.birdRng=seeded(284619);
     this.time=0;this.nextFlock=WILDLIFE.firstFlockAfter;
     this.rig=document.querySelector('#rig')?.object3D;
     if(!this.active)return;
@@ -1369,13 +1373,6 @@ AFRAME.registerComponent('meadow-wildlife', {
     this.sphere=new T.SphereGeometry(1,10,7);
     this.cone=new T.ConeGeometry(1,1,6);
     this.cylinder=new T.CylinderGeometry(1,1,1,7);
-    this.materials={
-      eye:new T.MeshBasicMaterial({color:'#202a2d'}),
-      crow:new T.MeshLambertMaterial({color:'#30383b',flatShading:true}),
-      crowWing:new T.MeshLambertMaterial({color:'#41494c',flatShading:true}),
-      beak:new T.MeshLambertMaterial({color:'#b69c67',flatShading:true}),
-      hoof:new T.MeshLambertMaterial({color:'#46433f',flatShading:true})
-    };
     this.makeSkyFlock();
     this.makeDeer();
   },
@@ -1383,44 +1380,88 @@ AFRAME.registerComponent('meadow-wildlife', {
     const obj=new this.T.Mesh(geometry,mat);obj.position.set(x,y,z);obj.scale.set(sx,sy,sz);
     obj.castShadow=false;obj.receiveShadow=false;parent.add(obj);return obj;
   },
+  // Lekkie sylwetki modelowane w 3D, bez tekstur i dodatkowych zasobów.
+  // Każde skrzydło ma dwa przeguby: u nasady i na końcu lotek.
+  makeBirdGeometry:function(){
+    const T=this.T;
+    const surface=(outline,centre)=>{
+      const vertices=[...centre,...outline.flat()];
+      const indices=[];
+      for(let i=0;i<outline.length;i++)indices.push(0,1+i,1+(i+1)%outline.length);
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+      geo.setIndex(indices);geo.computeVertexNormals();
+      return geo;
+    };
+    this.birdInner=surface([
+      [0,0,.15],[.24,.025,.21],[.56,0,.16],
+      [.56,0,-.17],[.29,-.018,-.255],[0,0,-.18]
+    ],[.26,.050,-.018]);
+    this.birdOuter=surface([
+      [0,0,.16],[.24,.018,.105],[.51,.005,-.035],[.67,-.022,-.205],
+      [.49,-.015,-.192],[.38,-.022,-.235],[.19,-.018,-.218],[0,0,-.17]
+    ],[.23,.035,-.086]);
+    this.birdTail=surface([
+      [-.055,0,.05],[.055,0,.05],[.115,-.018,-.26],
+      [0,-.015,-.205],[-.115,-.018,-.26]
+    ],[0,.012,-.12]);
+    const material=(color,side=T.FrontSide)=>new T.MeshLambertMaterial({
+      color,side,transparent:true,opacity:1,depthWrite:true
+    });
+    this.birdMats={
+      body:material('#58625f'),
+      head:material('#505b59'),
+      wing:material('#64706b',T.DoubleSide),
+      tip:material('#596560',T.DoubleSide)
+    };
+  },
   createBird:function(){
-    const T=this.T,M=this.materials;
-    const bodyMat=M.crow,wingMat=M.crowWing;
+    const T=this.T,M=this.birdMats;
     const group=new T.Group();
-    this.part(group,this.sphere,bodyMat,0,.035,0,.24,.16,.40);
-    this.part(group,this.sphere,bodyMat,0,.12,.32,.17,.17,.19);
-    const beak=this.part(group,this.cone,M.beak,0,.083,.50,.045,.10,.045);beak.rotation.x=Math.PI/2;
-    for(const x of [-.105,.105])this.part(group,this.sphere,M.eye,x,.15,.45,.019,.019,.015);
-    this.part(group,this.cone,bodyMat,0,.04,-.43,.16,.30,.15).rotation.x=-Math.PI/2;
+    // +Z jest kierunkiem lotu. Smukły tułów, mała głowa i wachlarz ogona.
+    this.part(group,this.sphere,M.body,0,.015,0,.115,.105,.355);
+    this.part(group,this.sphere,M.body,0,.034,.265,.083,.073,.135);
+    this.part(group,this.sphere,M.head,0,.066,.358,.082,.080,.086);
+    const beak=this.part(group,this.cone,M.head,0,.055,.457,.034,.106,.028);
+    beak.rotation.x=Math.PI/2;
+    this.part(group,this.birdTail,M.tip,0,.006,-.29);
     const wings=[];
     for(const sign of [-1,1]){
-      const pivot=new T.Group();pivot.position.set(.16*sign,.065,-.045);group.add(pivot);
-      this.part(pivot,this.sphere,wingMat,.29*sign,0,-.055,.39,.042,.17);
-      wings.push(pivot);
+      const root=new T.Group();root.position.set(.079*sign,.025,.035);group.add(root);
+      this.part(root,this.birdInner,M.wing,0,0,0,sign,1,1);
+      const tip=new T.Group();tip.position.x=.56*sign;root.add(tip);
+      this.part(tip,this.birdOuter,M.tip,0,0,0,sign,1,1);
+      wings.push({root,tip,sign});
     }
-    const legs=new T.Group();group.add(legs);
-    for(const x of [-.12,.12]){
-      this.part(legs,this.cylinder,M.hoof,x,-.17,.035,.017,.24,.017);
-      this.part(legs,this.sphere,M.hoof,x,-.30,.10,.047,.021,.082);
-    }
-    return {group,wings,legs};
+    return {group,wings};
   },
 
-
   makeSkyFlock:function(){
-    const T=this.T;
+    const T=this.T,r=this.birdRng;
+    this.makeBirdGeometry();
     this.flock=new T.Group();this.root.add(this.flock);this.flock.visible=false;
     const n=WILDLIFE.quality==='light'?7:11;
     this.skyBirds=[];
+    // Lokalna oś Z wskazuje głowę klucza. Dwa ramiona nie są lustrzane.
     for(let i=0;i<n;i++){
-      const b=this.createBird();b.legs.visible=false;b.group.scale.setScalar(.85);
+      const b=this.createBird();
       const side=i===0?0:(i%2===1?-1:1);
-      const wing=i===0?0:Math.ceil(i/2);
-      b.group.position.set(-wing*2.05,(this.rng()-.5)*.40,side*wing*1.72);
-      b.group.rotation.y=Math.PI/2;
-      this.flock.add(b.group);this.skyBirds.push({...b,offset:this.rng()*2.2});
+      const rank=i===0?0:Math.ceil(i/2);
+      const lateral=side*rank*(side<0?1.57:1.75)+(r()-.5)*.49;
+      const trail=rank*(side<0?1.80:2.08)+(r()-.5)*.68;
+      const height=(r()-.5)*.85;
+      b.group.scale.setScalar(.71+r()*.13);
+      this.flock.add(b.group);
+      this.skyBirds.push({...b,lateral,trail,height,rank,
+        phase:r()*Math.PI*2,
+        beat:1.58+r()*.64,
+        glidePhase:r()*Math.PI*2,
+        glideRate:.76+r()*.35,
+        driftPhase:r()*Math.PI*2,
+        driftRate:.61+r()*.34
+      });
     }
-    this.flockAge=0;this.flockDuration=17;this.flockZ=-34;
+    this.flockAge=0;this.flockDuration=24;this.flockZ=-34;
   },
 
   // Dwie warstwy: szczegółowy, animowany model GLB roe deer (CC0),
@@ -1648,7 +1689,10 @@ AFRAME.registerComponent('meadow-wildlife', {
   startDeer:function(){
     if(!this.deer)return;
     this.deerAge=0;this.deer.visible=true;
-    this.deerDir=this.rng()>.5?1:-1;
+    const randomDir=this.rng()>.5?1:-1;
+    // Jeśli klucz już wyznaczył kierunek, sarna biegnie przeciwnie.
+    // Dotyczy również pierwszego przelotu, który zaczyna się przed sarną.
+    this.deerDir=this.flockDir?-this.flockDir:randomDir;
     const playerZ=this.rig?this.rig.position.z:10;
     // Początek pozostaje taki jak poprzednio; dopiero na końcu trasa łagodnie
     // skręca w głąb polany, a sylwetka rozpływa się we mgle.
@@ -1725,12 +1769,52 @@ AFRAME.registerComponent('meadow-wildlife', {
     }
   },
   startFlock:function(){
+    const r=this.birdRng;
     this.flockAge=0;this.flock.visible=true;
     const z=this.rig?this.rig.position.z:10;
     this.flockZ=Math.max(-138,Math.min(-24,z-29));
-    this.flockHeight=14+this.rng()*4;
-    this.flock.position.set(-48,this.flockHeight,this.flockZ);
-    this.flockDuration=16+this.rng()*4;
+    this.flockHeight=13.8+r()*3.2;
+    // Przeciwbieżne trajektorie są ustalane także, gdy zwierzę drugiego
+    // typu jeszcze się nie pojawiło. Ptasie +Z obracamy zgodnie z ruchem.
+    this.flockDir=this.deerDir?-this.deerDir:-1;
+    this.flockDuration=23+r()*4;
+    this.updateFlock(0);
+  },
+  updateFlock:function(p){
+    const age=this.flockAge;
+    const ease=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
+    // Łagodnie zakrzywiony, ciągły lot, bez skoku na granicy cyklu.
+    this.flock.position.x=this.flockDir*(-64+130*p);
+    this.flock.position.y=this.flockHeight+.80*Math.sin(Math.PI*p)+.14*Math.sin(age*.46);
+    this.flock.position.z=this.flockZ+3.1*Math.sin(Math.PI*p)-5*p;
+    this.flock.rotation.y=Math.atan2(this.flockDir*130,3.1*Math.PI*Math.cos(Math.PI*p)-5);
+    const alpha=ease(p/.095)*ease((1-p)/.095);
+    for(const mat of Object.values(this.birdMats))mat.opacity=alpha;
+    for(const b of this.skyBirds){
+      const drift=age*b.driftRate+b.driftPhase;
+      const phase=age*b.beat*Math.PI*2+b.phase;
+      // Miękkie, indywidualne przejścia pomiędzy machaniem i szybowaniem.
+      const pulse=ease((Math.sin(age*b.glideRate+b.glidePhase)+.44)/.91);
+      const strength=.09+.91*pulse;
+      const flap=.095+strength*(.55*Math.sin(phase)+.075*Math.sin(2*phase+.32));
+      const flex=.035+strength*(.26*Math.sin(phase-.64)-.09*Math.sin(phase));
+      // Klucz oddycha: drobne przesunięcia, nie zmiana miejsca w szeregu.
+      b.group.position.set(
+        b.lateral+.22*Math.sin(drift)+.10*Math.sin(age*.38+b.phase),
+        b.height+.22*Math.sin(drift*.81+.7)+.035*strength*Math.sin(phase-.7),
+        -b.trail+.26*Math.cos(drift*.83)+.11*Math.sin(age*.42+b.glidePhase)
+      );
+      b.group.rotation.set(
+        .025*Math.sin(drift*.73)+.028*strength*Math.sin(phase+.7),
+        .035*Math.cos(drift),
+        .047*Math.sin(drift+.4)
+      );
+      for(const wing of b.wings){
+        const air=.022*Math.sin(drift+wing.sign*.8);
+        wing.root.rotation.z=wing.sign*(flap+air);
+        wing.tip.rotation.z=wing.sign*(flex+air*.65);
+      }
+    }
   },
   tick:function(time,delta){
     if(!this.active||!this.root||document.hidden)return;
@@ -1741,15 +1825,10 @@ AFRAME.registerComponent('meadow-wildlife', {
     if(this.flock.visible){
       this.flockAge+=dt;
       const p=Math.min(1,this.flockAge/this.flockDuration);
-      this.flock.position.x=-48+p*105;
-      this.flock.position.y=this.flockHeight+.55*Math.sin(p*Math.PI);
-      this.skyBirds.forEach((b,i)=>{
-        const phi=.44+.46*Math.sin(t*9.5+b.offset+i*.13);
-        b.wings[0].rotation.z=-phi;b.wings[1].rotation.z=phi;
-      });
+      this.updateFlock(p);
       if(p>=1){
         this.flock.visible=false;
-        this.nextFlock=t+WILDLIFE.flockNextRange[0]+this.rng()*(WILDLIFE.flockNextRange[1]-WILDLIFE.flockNextRange[0]);
+        this.nextFlock=t+WILDLIFE.flockNextRange[0]+this.birdRng()*(WILDLIFE.flockNextRange[1]-WILDLIFE.flockNextRange[0]);
       }
     }
   },
@@ -2375,79 +2454,92 @@ function stickWithDeadzone(x,y,deadzone=GAMEPAD.deadzone){
 function gamepadPressed(gp,index){
   const b=gp?.buttons?.[index];return !!(b&&(b.pressed||b.value>.55));
 }
-function getDesktopGamepad(){
-  if(typeof navigator.getGamepads!=='function')return null;
-  let connected;
-  try{connected=navigator.getGamepads();}catch(_error){return null;}
-  // 'standard' oznacza znane indeksy analogów i przycisków; XR pomijamy.
-  return Array.from(connected||[]).find(g=>g&&g.connected&&g.mapping==='standard')||null;
-}
 AFRAME.registerComponent('desktop-gamepad',{
   init:function(){
     const T=AFRAME.THREE;
     this.rig=document.querySelector('#rig').object3D;
     this.camEl=document.querySelector('#camera');
     this.forward=new T.Vector3();this.right=new T.Vector3();this.up=new T.Vector3(0,1,0);this.step=new T.Vector3();
-    this.previous=new Set();this.connectedIndex=null;
     this.status=document.getElementById('gamepad-indicator');
     this.statusText=document.getElementById('gamepad-status');
-    this.disconnect=()=>{this.previous.clear();this.connectedIndex=null;this.status.hidden=true;};
-    this.onDisconnected=e=>{if(e.gamepad?.index===this.connectedIndex)this.disconnect();};
+    this.nav=window.XRPadNav?new XRPadNav.Navigation({scene:true,status:this.status}):null;
+    this.pointerMode=false;
+    this.disconnect=()=>{this.nav?.disconnect();this.pointerMode=false;const hint=document.querySelector(".pad-panel-help");if(hint)hint.hidden=true;};
+    this.onDisconnected=e=>{if(e.gamepad?.index===this.nav?.index)this.disconnect();};
     addEventListener('gamepaddisconnected',this.onDisconnected);
   },
   tick:function(_time,delta){
-    const dt=Math.min(.06,delta/1000);if(!dt)return;
+    const dt=Math.min(.06,Math.max(0,delta/1000));if(!dt||!this.nav)return;
     const scene=this.el.sceneEl;
-    // Nie przechwytujemy gamepadów podczas sesji WebXR (kontrolery gogli działają jak dotąd).
-    if(scene.renderer?.xr?.isPresenting){this.previous.clear();return;}
-    const gp=getDesktopGamepad();
-    if(!gp){if(this.connectedIndex!==null)this.disconnect();return;}
-    if(gp.index!==this.connectedIndex){
-      this.connectedIndex=gp.index;this.previous.clear();
-      this.status.hidden=false;
-      this.statusText.textContent='Kontroler połączony: '+(gp.id||'gamepad');
+    // Nie przechwytujemy kontrolerów gogli. W ukrytej/nieaktywnej karcie
+    // zerujemy stan przycisków, zapobiegając klikom po powrocie.
+    if(scene.renderer?.xr?.isPresenting||scene.is('vr-mode')||document.hidden||!document.hasFocus()){
+      this.nav.suspend();this.pointerMode=false;return;
     }
-    const down=i=>gamepadPressed(gp,i);
-    const newPress=i=>down(i)&&!this.previous.has(i);
-    const drawerOpen=document.getElementById('drawer').classList.contains('open');
-    const zoneOpen=!document.getElementById('zone-detail').hidden;
-    if(newPress(3))window.POLANA_MAP_STATE?.toggle(); // △ — zmiana perspektywy
-    if(newPress(1)){if(zoneOpen)closeZoneDetail();else if(drawerOpen)setDrawer(false);}
+    const gp=XRPadNav.getPad();
+    if(!gp){this.disconnect();return;}
+    const newConnection=gp.index!==this.nav.index||gp.id!==this.nav.padId;
+    const input=this.nav.sample(gp);if(!input)return;
+    if(newConnection){this.pointerMode=false;this.statusText.textContent='Kontroler połączony';}
+    const down=input.down,newPress=input.press;
+    const drawer=document.getElementById('drawer'),zone=document.getElementById('zone-detail');
+    const drawerOpen=drawer.classList.contains('open'),zoneOpen=!zone.hidden;
+    const panel=drawerOpen?drawer:zoneOpen?zone:null;
+    if(this.lastPanel&&!panel){this.pointerMode=false;this.nav.hide();}
+    this.lastPanel=panel;
+    const hint=drawer.querySelector('.pad-panel-help');if(hint)hint.hidden=!drawerOpen;
+    // Klasyczne skróty zachowujemy; ○ kończy nawigację interfejsu
+    // lub zamyka panel, □ przełącza między spacerem i kursorem.
+    if(newPress(1)){
+      if(zoneOpen)closeZoneDetail();else if(drawerOpen)setDrawer(false);
+      this.pointerMode=false;this.nav.hide();return;
+    }
+    if(newPress(3)){
+      window.POLANA_MAP_STATE?.toggle();this.pointerMode=false;this.nav.hide();return;
+    }
     if(newPress(9)){
-      if(!document.getElementById('zone-detail').hidden)closeZoneDetail();
-      setDrawer(!document.getElementById('drawer').classList.contains('open'));
+      if(zoneOpen)closeZoneDetail();
+      setDrawer(!drawerOpen);this.pointerMode=false;this.nav.hide();return;
     }
     if(newPress(8)){
-      if(!document.getElementById('zone-detail').hidden)closeZoneDetail();
-      if(document.getElementById('drawer').classList.contains('open'))setDrawer(false);
-      document.getElementById('reset-view').click();
+      if(zoneOpen)closeZoneDetail();
+      if(drawerOpen)setDrawer(false);
+      document.getElementById('reset-view').click();this.pointerMode=false;this.nav.hide();return;
     }
-    if(newPress(0)&&!document.getElementById('drawer').classList.contains('open')){
-      if(!document.getElementById('zone-detail').hidden)closeZoneDetail();
-      else openNearestZone(this.rig.position,GAMEPAD.nearDistance);
+    let activate=true;
+    if(!panel){
+      if(newPress(2)){this.pointerMode=!this.pointerMode;this.nav.hide();}
+      if(input.touchMoved)this.pointerMode=true;
+      if(input.touchClick&&!this.pointerMode){
+        // Gdy system udostępnia tylko fizyczny przycisk touchpadu,
+        // pierwsze naciśnięcie pokazuje kursor, kolejne wybiera element.
+        this.pointerMode=true;activate=false;
+      }
     }
-    const relatedPressed=newPress(4),sourcePressed=newPress(5);
-    this.previous.clear();for(const i of [0,1,3,4,5,8,9])if(down(i))this.previous.add(i);
-    const isDrawerOpen=document.getElementById('drawer').classList.contains('open');
-    const isZoneOpen=!document.getElementById('zone-detail').hidden;
-    if(isDrawerOpen){
-      const l=stickWithDeadzone(gp.axes?.[0]||0,gp.axes?.[1]||0);
-      const r=stickWithDeadzone(gp.axes?.[2]||0,gp.axes?.[3]||0);
-      const scrollY=Math.abs(r.y)>Math.abs(l.y)?r.y:l.y;
-      const discrete=Number(down(13))-Number(down(12));
-      document.getElementById('drawer').scrollTop+=(scrollY+discrete)*GAMEPAD.zoomSpeed*dt;
+    if(panel||this.pointerMode){
+      const msg=panel?'Kontroler · nawigacja po panelu':'Kontroler · kursor aktywny (□ / ○ — spacer)';
+      if(this.statusText.textContent!==msg)this.statusText.textContent=msg;
+      this.nav.control(input,dt,{
+        scope:panel||document.body,scrollRoot:panel,activate,
+        canvasClick:panel?null:(x,y)=>{
+          // Ten sam raycast co przy kliknięciu tablicy myszą.
+          const sw=this.el.components?.['program-swarm'];
+          if(scene.canvas&&document.elementFromPoint(x,y)===scene.canvas){
+            const item=sw?.getPanelAt(x,y);if(item)openZoneDetail(item);
+          }
+        }
+      });
+      if(zoneOpen){
+        if(newPress(4)&&!document.getElementById('practice-related').hidden)
+          XRPadNav.clickTarget(document.getElementById('practice-related'));
+        if(newPress(5)&&!document.getElementById('practice-link').hidden)
+          XRPadNav.clickTarget(document.getElementById('practice-link'));
+      }
       return;
     }
-    if(isZoneOpen){
-      // W kartach przykładów można również przewijać tekst kontrolerem.
-      // L1: powiązany projekt CAPHE; R1: źródło zewnętrzne, jeśli je dodano.
-      const r=stickWithDeadzone(gp.axes?.[2]||0,gp.axes?.[3]||0);
-      const discrete=Number(down(13))-Number(down(12));
-      document.getElementById('zone-detail').scrollTop+=(r.y+discrete)*GAMEPAD.zoomSpeed*dt;
-      if(relatedPressed&&!document.getElementById('practice-related').hidden)document.getElementById('practice-related').click();
-      if(sourcePressed&&!document.getElementById('practice-link').hidden)document.getElementById('practice-link').click();
-      return;
-    }
+    this.nav.hide();
+    if(this.statusText.textContent!=='Kontroler połączony')this.statusText.textContent='Kontroler połączony';
+    if(newPress(0)){openNearestZone(this.rig.position,GAMEPAD.nearDistance);return;}
     const l=stickWithDeadzone(gp.axes?.[0]||0,gp.axes?.[1]||0);
     const r=stickWithDeadzone(gp.axes?.[2]||0,gp.axes?.[3]||0);
     // Zachowujemy uzgodnioną korektę kierunku lewego analogu DualShock 4.
@@ -2459,7 +2551,12 @@ AFRAME.registerComponent('desktop-gamepad',{
         map.orbit(-r.x*GAMEPAD.lookSpeed*.70*dt,r.y*.78*dt);
         const zoomInput=(down(6)?1:0)-(down(7)?1:0);
         if(zoomInput)map.zoom(zoomInput*16*dt);
-        map.move(x,z,dt);
+        // map.move używa dodatniego Z jako ruchu naprzód i dodatniego X
+        // jako ruchu w prawo. Osie standardowego lewego analogu to
+        // X: prawo dodatnie, Y: dół dodatni. Korekta wyłącznie w izometrii.
+        const mapX=clamp(l.x+Number(down(15))-Number(down(14)),-1,1);
+        const mapZ=clamp(-l.y+Number(down(12))-Number(down(13)),-1,1);
+        map.move(mapX,mapZ,dt);
       }
       return;
     }
@@ -2480,7 +2577,7 @@ AFRAME.registerComponent('desktop-gamepad',{
     this.rig.position.x=clamp(this.rig.position.x,-31,31);
     this.rig.position.z=clamp(this.rig.position.z,-119,14);
   },
-  remove:function(){removeEventListener('gamepaddisconnected',this.onDisconnected);}
+  remove:function(){removeEventListener('gamepaddisconnected',this.onDisconnected);this.nav?.destroy();}
 });
 }
 let zoneFocusTimeout=null;

@@ -1,0 +1,10 @@
+/* Wirtualny wskaźnik jest zawsze nad interfejsem, nigdy nie przechwytuje myszy. */
+.xr-pad-cursor{position:fixed;z-index:2147483647;width:19px;height:19px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid #fff;background:#245f67b8;box-shadow:0 0 0 2px #173544,0 2px 6px #0005;pointer-events:none;transform:none}
+.xr-pad-cursor:after{content:'';position:absolute;inset:5px;border-radius:50%;background:#fff}
+.xr-pad-cursor.xr-pad-action{background:#a3643a;box-shadow:0 0 0 3px #f4d6bb,0 2px 8px #0006}
+[data-xr-pad-target]{outline:3px solid #b66f3f!important;outline-offset:3px!important}
+.xr-pad-cursor[hidden],.xr-pad-status[hidden],.xr-pad-enable[hidden]{display:none!important}
+.xr-pad-status{position:fixed;z-index:50;left:1rem;bottom:1rem;max-width:min(460px,calc(100vw - 2rem));padding:.55rem .8rem;border:1px solid #bccbc5;border-radius:11px;background:#fbfdfbf0;color:#254650;box-shadow:0 4px 18px #244a4820;font:11px/1.45 system-ui,sans-serif;pointer-events:none}
+.xr-pad-status strong{display:block;color:#173544;margin-bottom:.12rem}
+.xr-pad-status span{display:block}
+.xr-pad-enable{display:block;margin:.3rem 0 0;padding:.3rem .6rem;border:1px solid #9db4b1;border-radius:7px;background:#f8fbf8;color:#245f67;font:inherit;font-weight:650;cursor:pointer;pointer-events:auto}
