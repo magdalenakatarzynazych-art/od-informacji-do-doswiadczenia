@@ -302,6 +302,13 @@ function isImmersiveXR(scene){
 function isDesktopFullscreen(){
   return !!(document.fullscreenElement||document.webkitFullscreenElement||document.mozFullScreenElement||document.msFullscreenElement);
 }
+// Jeden obszar ruchu dla klawiatury, gamepada, VR i widoku izometrycznego.
+const WORLD_BOUNDS=Object.freeze({minX:-44,maxX:44,minZ:-136,maxZ:28});
+function clampToWorld(position){
+  const b=WORLD_BOUNDS;
+  position.x=clamp(position.x,b.minX,b.maxX);
+  position.z=clamp(position.z,b.minZ,b.maxZ);
+}
 const CONFIG = {
   moveSpeed: 3.65,
   revealDistance: 4.35,
@@ -790,19 +797,19 @@ else{
    Środowisko jest wyłącznie tłem. Nie dotykamy animacji i interakcji napisów.
 
    Projekt: miękka polana z udeptaną trawą i delikatną mgłą.
-   Bez drzew na horyzoncie. Ścieżki kończą się wydeptanymi kręgami.
+   Odległe, bardzo jasne plany wzgórz za ogrodzeniem. Ścieżki kończą się wydeptanymi kręgami.
    Ciemniejsze, zagęszczone cząstki pozwalają czytać napisy na jasnym tle.
    Brak zewnętrznych tekstur i modeli. Powtarzalność przez ustalone ziarno.
    ======================================================================== */
 
 const MEADOW = {
   seed: 20261028,
-  quality: 'standard',   // 'light' dla słabszych urządzeń
-  grass: 25000,
+  quality: new URLSearchParams(location.search).has('lekkaRoslinnosc')?'light':'standard', // opcjonalny tryb light
+  grass: 43000,
   flowers: 190,
   skyRadius: 650,
   paths: [
-    {width:2.8,points:[[0,14],[0,9],[0,3],[0,-4],[0,-11],[0,-18],[0,-23],[0,-30],[0,-38],[0,-46],[0,-53],[0,-62],[0,-71],[0,-80],[0,-89],[0,-98],[0,-106],[0,-112]]},
+    {width:2.8,points:[[0,11.8],[0,9],[0,3],[0,-4],[0,-11],[0,-18],[0,-23],[0,-30],[0,-38],[0,-46],[0,-53],[0,-62],[0,-71],[0,-80],[0,-89],[0,-98],[0,-106],[0,-112]]},
     {width:2.1,points:[[0,-1],[-2.8,-2.5],[-5.0,-4],[-6,-5]]},
     // Pięć wymiarów wokół doświadczania
     {width:1.9,points:[[0,-19],[-4,-17],[-7,-16],[-10,-16]]},
@@ -828,7 +835,7 @@ const NATURE = {
   windStrength: 1.0,         // 0 = bez podmuchów; 1 = subtelnie; 1.5 = mocniej
   responseStrength: 0.9,     // reakcja roślin na bliskość spacerującego użytkownika
   responseRadius: 2.7,       // zasięg odchylenia trawy w metrach sceny
-  flowerCount: 490,         // liczba kępek z kwiatami; zmniejsza się przy jakości 'light'
+  flowerCount: 490,         // gęstość kwiatów; 0 wyłącza kwiaty i krzewy
   seedCount: 175,           // drobne nasiona/pylki unoszone przez wiatr
   movingShadows: true,      // bardzo delikatne, powolne cienie na murawie
   slowLight: true           // subtelny rytm oświetlenia poranka
@@ -847,14 +854,31 @@ function meadowDistanceToPaths(x,z) {
   return {distance:nearest,edge:nearest-halfWidth};
 }
 function makeMeadowGroundTexture(T){
-  const rng=seeded(321771),c=document.createElement('canvas');c.width=512;c.height=512;
-  const ctx=c.getContext('2d');ctx.fillStyle='#95a98a';ctx.fillRect(0,0,512,512);
-  for(let i=0;i<54000;i++){
-    const x=rng()*512,y=rng()*512,l=4+rng()*16;
-    const a=.025+rng()*.07;ctx.strokeStyle=rng()>.55?`rgba(201,216,183,${a})`:`rgba(103,126,91,${a})`;
-    ctx.lineWidth=.45+rng()*.85;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rng()-.5)*2.5,y-l*.16);ctx.stroke();
+  const rng=seeded(321771),c=document.createElement('canvas');c.width=c.height=MEADOW.quality==='light'?512:1024;
+  const ctx=c.getContext('2d'),n=c.width,im=ctx.createImageData(n,n);
+  // Periodyczna, wieloskalowa struktura ściółki i krótkiej murawy, bez widocznych łączeń kafli.
+  const scales=[4,13,39,103],layers=scales.map(k=>({k,data:Float32Array.from({length:k*k},()=>rng())}));
+  const noise=(layer,x,y)=>{
+    const k=layer.k,u=x/n*k,v=y/n*k,ix=Math.floor(u),iy=Math.floor(v);
+    let tx=u-ix,ty=v-iy;tx=tx*tx*(3-2*tx);ty=ty*ty*(3-2*ty);
+    const get=(a,b)=>layer.data[((b+k)%k)*k+(a+k)%k];
+    return lerp(lerp(get(ix,iy),get(ix+1,iy),tx),lerp(get(ix,iy+1),get(ix+1,iy+1),tx),ty)-.5;
+  };
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const v=noise(layers[0],x,y)*14+noise(layers[1],x,y)*15+noise(layers[2],x,y)*12+noise(layers[3],x,y)*9+(rng()-.5)*8;
+    const i=(y*n+x)*4;im.data[i]=149+v*.94;im.data[i+1]=168+v;im.data[i+2]=136+v*.84;im.data[i+3]=255;
   }
-  const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(46,46);
+  ctx.putImageData(im,0,0);
+  // Drobne ślady traw i suche włókna wtapiają prawdziwe źdźbła w teksturę gruntu.
+  for(let i=0;i<(n===512?34000:79000);i++){
+    const x=rng()*n,y=rng()*n,a=rng()*Math.PI*2,l=(.8+rng()*5.4)*n/1024;
+    const warm=rng(),alpha=.045+rng()*.10;
+    ctx.strokeStyle=warm<.48?`rgba(86,110,71,${alpha})`:
+      warm<.82?`rgba(183,199,147,${alpha})`:`rgba(193,175,124,${alpha*.81})`;
+    ctx.lineWidth=.48+rng()*.64;ctx.beginPath();
+    ctx.moveTo(x,y);ctx.quadraticCurveTo(x+Math.cos(a+.25)*l*.52,y+Math.sin(a+.25)*l*.52,x+Math.cos(a)*l,y+Math.sin(a)*l);ctx.stroke();
+  }
+  const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(63.25,63.25);
   tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex;
 }
 function makeMeadowPathTexture(T){
@@ -877,85 +901,422 @@ function makeMeadowPathTexture(T){
   t.wrapS=T.ClampToEdgeWrapping;t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;
 }
 
-const MEADOW_SKY_VERTEX=`varying vec3 vDir;
-  void main(){vDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const MEADOW_SKY_FRAGMENT=`varying vec3 vDir;
-  void main(){float h=max(-.18,min(1.,vDir.y));
-  vec3 zenith=vec3(.79,.86,.89);vec3 mid=vec3(.87,.92,.92);vec3 horizon=vec3(.95,.97,.94);
-  float k=smoothstep(-.09,.34,h);vec3 col=mix(horizon,mid,k);
-  col=mix(col,zenith,smoothstep(.35,.95,h));
-  col+=vec3(.03,.025,.015)*exp(-pow((h-.12)*6.3,2.));
-  gl_FragColor=vec4(col,1.);}`;
-const MEADOW_GRASS_VS=`uniform float uTime;
-  uniform vec3 uViewer;
-  uniform float uWind;
-  uniform float uResponse;
-  uniform float uRadius;
-  attribute vec3 aOffset;attribute vec4 aSpec;
-  varying vec3 vCol;varying float vFade;varying float vTip;
-  void main(){
-    vec3 p=position;
-    float a=aSpec.w*6.2831853,ca=cos(a),sa=sin(a);
-    float x=p.x*aSpec.y,z=p.z*aSpec.y;
-    vec3 world=vec3(aOffset.x+x*ca-z*sa, aOffset.y+p.y*aSpec.x, aOffset.z+x*sa+z*ca);
-    // Przemieszczające się szerokie podmuchy, zamiast jednakowej sinusoidy każdej trawy.
-    float wave=sin(aOffset.x*.092+aOffset.z*.064-uTime*.58);
-    float wave2=sin(aOffset.x*.045-aOffset.z*.115-uTime*.37+1.6);
-    float gust=.50+.24*wave+.15*wave2;
-    vec2 wind=vec2(.65,.46)*(.11*gust+.025*sin(uTime*1.1+a))*uWind;
-    // Kontakt z użytkownikiem: odchylenie w bok, nie wyrywanie źdźbeł z ziemi.
-    vec2 away=aOffset.xz-uViewer.xz;
-    float distanceToUser=length(away);
-    float vicinity=1.-smoothstep(.38,max(.55,uRadius),distanceToUser);
-    vec2 awayDir=away/max(distanceToUser,.26);
-    vec2 reaction=awayDir*(.21*uResponse*vicinity);
-    world.xz+=pow(p.y,1.85)*(wind+reaction);
-    float tone=aSpec.z;
-    vec3 low=mix(vec3(.39,.50,.34),vec3(.47,.58,.40),tone);
-    vec3 high=mix(vec3(.60,.68,.52),vec3(.74,.79,.61),tone);
-    vCol=mix(low,high,p.y*.68);
-    float d=abs(world.x);
-    vFade=1.-smoothstep(30.,48.,d);
-    vTip=p.y;
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(world,1.);
-  }`;
-const MEADOW_GRASS_FS=`varying vec3 vCol;varying float vFade;varying float vTip;
-  void main(){float a=(.62+.32*vTip)*vFade;if(a<.07)discard;
-    gl_FragColor=vec4(vCol,a);
-  }`;
-function makeMeadowGrass(T,rand){
-  const max=MEADOW.quality==='light'?9000:MEADOW.grass;
-  const base=new T.BufferGeometry();
-  base.setAttribute('position',new T.Float32BufferAttribute([
-    -.5,0,0, .5,0,0, 0,1,0,
-    0,0,-.5, 0,0,.5, 0,1,0
-  ],3));
-  const geo=new T.InstancedBufferGeometry();geo.setAttribute('position',base.getAttribute('position'));
-  const offset=new Float32Array(max*3),spec=new Float32Array(max*4);let used=0;
-  for(let attempt=0;attempt<max*2.0&&used<max;attempt++){
-    const x=(rand()-.5)*86,z=25-rand()*165;
-    const dist=meadowDistanceToPaths(x,z);
-    const onTrail=dist.edge<.2;
-    if(onTrail&&rand()>.34)continue;
-    const inClearing=ALL_ZONES.some(zone=>
-      Math.hypot(x-zone.pos[0],z-zone.pos[2])<clearingRadius(zone)*.83);
-    if(inClearing&&rand()>.25)continue;
-    const i=used++;offset[3*i]=x;offset[3*i+1]=-.095;offset[3*i+2]=z;
-    const flattened=onTrail||inClearing;
-    const h=flattened?.033+rand()*.072:.14+Math.pow(rand(),.85)*.22;
-    spec[4*i]=h;spec[4*i+1]=.016+rand()*.042;
-    spec[4*i+2]=(flattened?.26:.12)+rand()*.8;
-    spec[4*i+3]=rand();
+// Trawa ma ciągnąć się poza płotem, bez widocznego końca wewnątrz polany.
+const MEADOW_FRINGE=12;
+function sampleMeadowPoint(rand){
+  const b=WORLD_BOUNDS,m=MEADOW_FRINGE;
+  return [lerp(b.minX-m,b.maxX+m,rand()),lerp(b.maxZ+m,b.minZ-m,rand())];
+}
+// Identyczna funkcja zanikania dla trawy i kwiatów po ZEWNĘTRZNEJ stronie płotu.
+const MEADOW_PLANT_FADE=`float edgeFade(vec3 p){
+  float dx=max(${WORLD_BOUNDS.minX.toFixed(1)}-p.x,p.x-${WORLD_BOUNDS.maxX.toFixed(1)});
+  float dz=max(${WORLD_BOUNDS.minZ.toFixed(1)}-p.z,p.z-${WORLD_BOUNDS.maxZ.toFixed(1)});
+  return 1.-smoothstep(.75,${MEADOW_FRINGE.toFixed(1)},max(dx,dz));
+}`;
+// Horyzont jest scenografią, poza dostępnym terenem. Trzy bardzo szerokie,
+// niezależne pasma pagórków: łagodne plany, nie szczegółowy las ani góry.
+// Własny materiał atmosferyczny zachowuje jasne tło również za napisami Points.
+// Wszystkie odległości odnoszą się do środka ogrodzonej polany.
+const HORIZON = Object.freeze({
+  enabled:true,                      // ?bezHoryzontu — porównanie bez wzgórz
+  segments:240,                     // light: 144
+  crossSections:10,                 // 2,400 quads na pasmo (standard)
+  bands:[
+    {radius:212,halfWidth:54,height:15.2,phase:.68,tint:[.087,.068,.084]}, 
+    {radius:315,halfWidth:69,height:24.9,phase:2.81,tint:[.053,.046,.026]},
+    {radius:432,halfWidth:70,height:35.0,phase:4.71,tint:[.033,.025,.010]}
+  ]
+});
+const HORIZON_ATMOSPHERE=`
+  // Paleta w przestrzeni wyświetlanego koloru (tak jak tło istniejącego sky shadera).
+  // Przy samym horyzoncie jest to dokładnie kolor mgły sceny.
+  vec3 meadowAir(vec3 direction){
+    float h=max(0.,direction.y);
+    vec3 mist=vec3(220.,232.,227.)/255.;
+    vec3 upper=vec3(210.,225.,225.)/255.;
+    return mix(mist,upper,smoothstep(.03,.85,h)*.82);
   }
-  geo.setAttribute('aOffset',new T.InstancedBufferAttribute(offset.slice(0,used*3),3));
-  geo.setAttribute('aSpec',new T.InstancedBufferAttribute(spec.slice(0,used*4),4));
-  geo.instanceCount=used;geo.computeBoundingSphere();
-  const mat=new T.ShaderMaterial({uniforms:{uTime:{value:0},uViewer:{value:new T.Vector3(1000,0,1000)},uWind:{value:NATURE.enabled?NATURE.windStrength:0},uResponse:{value:NATURE.enabled?NATURE.responseStrength:0},uRadius:{value:NATURE.responseRadius}},vertexShader:MEADOW_GRASS_VS,
-    fragmentShader:MEADOW_GRASS_FS,transparent:true,depthWrite:false,side:T.DoubleSide});
-  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;
-  mesh.renderOrder=-3; // źdźbła w tle, nigdy na tekstowych tablicach
+`;
+const MEADOW_SKY_VERTEX=`varying vec3 vWorld;
+  void main(){
+    vWorld=(modelMatrix*vec4(position,1.)).xyz;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    // Niebo zawsze za terenem, bez przerwy po zmianie kamery albo w obu oczach XR.
+    gl_Position.z=gl_Position.w*.999999;
+  }`;
+const MEADOW_SKY_FRAGMENT=`varying vec3 vWorld;
+  ${HORIZON_ATMOSPHERE}
+  void main(){
+    vec3 direction=normalize(vWorld-cameraPosition);
+    gl_FragColor=vec4(meadowAir(direction),1.);
+  }`;
+
+// Kołowy profil ciągły (również na łączeniu 0/2pi), z rozległymi nierównymi
+// grzbietami, siodłami i niskimi zboczami, bez powtarzanych stożków.
+function horizonProfile(angle,band){
+  const p=band.phase;
+  const wide=Math.sin(2*angle+p)*.27+Math.cos(3*angle-p*.77)*.22
+    +Math.sin(5*angle+p*1.41)*.19+Math.cos(7*angle+p*.64)*.105
+    +Math.sin(11*angle-p*1.32)*.045+Math.cos(17*angle+p)*.018;
+  return (.63+.41*Math.tanh(wide*1.85))*band.height;
+}
+function makeHorizonLandscape(T){
+  const group=new T.Group();
+  group.name='Odległy krajobraz — trzy plany atmosferyczne';
+  const b=WORLD_BOUNDS,cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;
+  const seg=MEADOW.quality==='light'?144:HORIZON.segments;
+  const sections=MEADOW.quality==='light'?6:HORIZON.crossSections;
+  // Odległość od wysokości wirtualnej kamery wygładza scenografię w izometrii.
+  const vertexShader=`
+    attribute float aRise;attribute float aShade;
+    varying vec3 vWorld;varying float vRise;varying float vShade;
+    void main(){
+      vWorld=(modelMatrix*vec4(position,1.)).xyz;
+      vRise=aRise;vShade=aShade;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`;
+  const fragmentShader=`
+    uniform vec3 uTint;uniform float uRadius;
+    varying vec3 vWorld;varying float vRise;varying float vShade;
+    ${HORIZON_ATMOSPHERE}
+    void main(){
+      vec3 ray=vWorld-cameraPosition;
+      float elevation=normalize(ray).y;
+      vec3 air=meadowAir(normalize(ray));
+      // Mgła u stóp zboczy: brak ostrej poziomej granicy lub pasa pod horyzontem.
+      float rise=smoothstep(.0,.68,vRise);
+      // Najciemniejsza powierzchnia nadal różni się od mgły tylko o kilka procent.
+      float variation=.93+.07*vShade;
+      float aerial=clamp(1.05-(length(ray.xz)/uRadius-1.)*.22,.68,1.08);
+      // Naturalny kontrast nad horyzontem, mięknący w pobliżu gruntu.
+      float strength=smoothstep(-.016,.020,elevation);
+      vec3 color=air-uTint*rise*variation*aerial*strength;
+      // Widok z góry: pagórki stopniowo znikają, przez co mapa pozostaje czytelna.
+      float overview=1.-smoothstep(12.,65.,cameraPosition.y);
+      float opacity=overview*smoothstep(-.014,.016,elevation);
+      if(opacity<.003)discard;
+      gl_FragColor=vec4(color,opacity);
+    }`;
+  // Dalekie pasma rysowane jako pierwsze. W FP kolor mgły rozjaśnia podnóża.
+  // Wszystkie obiekty interaktywne i zwierzęta pozostają dużo bliżej niż pasma.
+  for(let bi=HORIZON.bands.length-1;bi>=0;bi--){
+    const band=HORIZON.bands[bi],positions=[],rises=[],shades=[],indices=[];
+    for(let i=0;i<=seg;i++){
+      const a=i===seg?0:i/seg*Math.PI*2,p=band.phase;
+      const ridge=band.radius+band.halfWidth*(.17*Math.sin(a*3+p)+.12*Math.cos(a*5-p)+.06*Math.sin(a*9+p));
+      const height=horizonProfile(a,band);
+      for(let j=0;j<=sections;j++){
+        const s=j/sections*2-1;
+        const radial=ridge+s*band.halfWidth;
+        // Zaokrąglony przekrój, nie pionowa ściana. Dolne krawędzie pod murawą.
+        const crown=Math.pow(Math.max(0,Math.cos(s*Math.PI/2)),1.65);
+        const y=-.26+height*crown;
+        positions.push(cx+radial*Math.sin(a),y,cz+radial*Math.cos(a));
+        rises.push(crown);
+        // Miękkie, bardzo szerokie zmiany pigmentu, bez migoczącego detalu.
+        shades.push(Math.sin(a*4+p+s*.92)*.55+Math.cos(a*8-p+s*1.8)*.45);
+      }
+    }
+    const row=sections+1;
+    for(let i=0;i<seg;i++)for(let j=0;j<sections;j++){
+      const a=i*row+j,c=a+row;
+      indices.push(a,a+1,c,a+1,c+1,c);
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+    geo.setAttribute('aRise',new T.Float32BufferAttribute(rises,1));
+    geo.setAttribute('aShade',new T.Float32BufferAttribute(shades,1));
+    geo.setIndex(indices);geo.computeBoundingSphere();
+    const material=new T.ShaderMaterial({
+      uniforms:{uTint:{value:new T.Vector3(...band.tint)},uRadius:{value:band.radius}},
+      vertexShader,fragmentShader,side:T.FrontSide,
+      transparent:true,depthWrite:true,depthTest:true,fog:false
+    });
+    const hill=new T.Mesh(geo,material);
+    hill.name='Horyzont — plan '+(bi+1);
+    hill.renderOrder=-15-bi; // dalekie wzgórza przed bliższymi (renderOrder rośnie)
+    group.add(hill);
+  }
+  return group;
+}
+
+// Kompozycja polany: dzikie, asymetryczne obrzeża, otwarte wnętrze.
+const MEADOW_PATCHES=Object.freeze([
+  {x:-19,z:1,rx:3.0,rz:2.2,a:.51,tone:.51,shrubs:1},
+  {x:19,z:-9,rx:3.1,rz:2.6,a:-.33,tone:.24,shrubs:1},
+  {x:-32,z:18,rx:5.7,rz:3.6,a:-.28,tone:.29,shrubs:3},
+  {x:31,z:17,rx:5.2,rz:3.1,a:.39,tone:.70,shrubs:2},
+  {x:-37,z:-8,rx:3.4,rz:6.4,a:.14,tone:.48,shrubs:2},
+  {x:34,z:-18,rx:4.7,rz:6.4,a:-.39,tone:.18,shrubs:3},
+  {x:-35,z:-48,rx:4.0,rz:6.5,a:.18,tone:.63,shrubs:2},
+  {x:36,z:-48,rx:3.5,rz:5.5,a:.19,tone:.34,shrubs:2},
+  {x:33,z:-76,rx:4.5,rz:6.0,a:-.34,tone:.65,shrubs:3},
+  {x:-35,z:-83,rx:4.1,rz:7.7,a:.23,tone:.25,shrubs:2},
+  {x:35,z:-108,rx:3.6,rz:5.7,a:.19,tone:.44,shrubs:2},
+  {x:-31,z:-122,rx:6.5,rz:4.7,a:.30,tone:.55,shrubs:3},
+  {x:20,z:-126,rx:6.3,rz:3.8,a:-.22,tone:.24,shrubs:3},
+  {x:-4,z:-130,rx:5.7,rz:2.4,a:.17,tone:.69,shrubs:0}
+]);
+function meadowPlantSite(x,z){
+  const trail=meadowDistanceToPaths(x,z).edge;
+  let clearing=Infinity,deck=Infinity;
+  for(const zone of ALL_ZONES){
+    const d=Math.hypot(x-zone.pos[0],z-zone.pos[2]);
+    clearing=Math.min(clearing,d-clearingRadius(zone));
+    if(zone.kind==='example')deck=Math.min(deck,d);
+  }
+  return {trail,clearing,deck,start:Math.hypot(x-CONFIG.start[0],z-CONFIG.start[2])};
+}
+function meadowTallAllowed(x,z,buffer=0){
+  const b=WORLD_BOUNDS,p=meadowPlantSite(x,z);
+  return x>b.minX+1.25+buffer&&x<b.maxX-1.25-buffer&&z>b.minZ+1.25+buffer&&z<b.maxZ-1.25-buffer
+    &&p.trail>1.3+buffer&&p.clearing>2.3+buffer&&p.start>6+buffer;
+}
+function patchPosition(p,rand){
+  const a=rand()*Math.PI*2;
+  const r=Math.sqrt(rand())*(.87+.10*Math.sin(3*a+p.tone*5)+.07*Math.cos(5*a+p.a));
+  const dx=p.rx*r*Math.cos(a),dz=p.rz*r*Math.sin(a),c=Math.cos(p.a),s=Math.sin(p.a);
+  return [p.x+dx*c-dz*s,p.z+dx*s+dz*c];
+}
+function createMeadowVegetation(rand,edgePlants){
+  const light=MEADOW.quality==='light',grass=[],flowers=[[],[],[],[]],shrubs=[[],[]],shade=[];
+  const max=light?11200:MEADOW.grass,flowerDensity=clamp(NATURE.flowerCount/490,0,1.5);
+  // Każdy egzemplarz to pojedyncze wygięte, zwężające się źdźbło, nie stożek.
+  function blade(x,z,h,w,tone,dry,lean,angle=rand()){
+    if(XR_EXAMPLES.some(zone=>Math.hypot(x-zone.pos[0],z-zone.pos[2])<1.53))return;
+    grass.push([x,z,h,w,clamp(tone,0,1),angle,lean,.08+rand()*.16,clamp(dry,0,1),rand()]);
+  }
+  function tuft(x,z,n,h,w,tone,dry,spread=.14){
+    const center=rand()*Math.PI*2;
+    for(let k=0;k<n;k++){
+      const a=center+k*2.399963+(rand()-.5)*.8,r=spread*Math.sqrt(rand());
+      const hh=h*(.59+rand()*.50);
+      blade(x+Math.cos(a)*r,z+Math.sin(a)*r,hh,w*(.73+rand()*.54),
+        tone+(rand()-.5)*.21,dry+(rand()-.5)*.19,.25+rand()*.53,(a/(Math.PI*2)%1+1)%1);
+    }
+  }
+  // Rozmyte, nieregularne plamy gęstości. Ścieżki i wydeptane prześwity zachowują niską trawę.
+  for(let tries=0;tries<max*2&&grass.length<max;tries++){
+    const [x,z]=sampleMeadowPoint(rand);
+    const p=meadowPlantSite(x,z);
+    if(p.deck<1.53)continue;
+    const worn=p.trail<.18||p.clearing<-.20||p.start<2.8;
+    if(worn&&rand()>.20)continue;
+    const mottled=.52+.19*Math.sin(x*.31+Math.sin(z*.15)*1.6)+.19*Math.cos(z*.20-x*.09)+.10*Math.sin(x*.83+z*.48);
+    if(!worn&&rand()>.54+.42*mottled)continue;
+    const tone=clamp(.21+.50*mottled+rand()*.28,0,1);
+    const n=worn?1+Math.floor(rand()*2):2+Math.floor(rand()*4);
+    const h=worn?.062+rand()*.075:.16+Math.pow(rand(),.88)*.24;
+    tuft(x,z,Math.min(n,max-grass.length),h,.017+rand()*.014,tone,worn?.23:(rand()<.13?.72:.10),worn?.075:.11+rand()*.16);
+  }
+  // Przy płocie rosną te same źdźbła, tylko odrobinę wyższe.
+  for(const [x,z,h,w,t,p] of edgePlants.grass){
+    blade(x,z,h*.93,Math.min(w,.033),t,.18+rand()*.36,.32+rand()*.44,p);
+  }
+  function flower(type,x,z,h,w,tone){
+    flowers[type].push([x,z,h,w,tone,rand()]);
+  }
+  // Drobna, zróżnicowana roślinność rozproszona, nie dywan kwiatów.
+  const scattered=Math.round((light?105:270)*flowerDensity);
+  for(let tries=0,used=0;tries<scattered*12&&used<scattered;tries++){
+    const [x,z]=sampleMeadowPoint(rand),p=meadowPlantSite(x,z);
+    if(p.trail<.72||p.clearing<-.13||p.deck<1.65||p.start<3.1)continue;
+    if(x<WORLD_BOUNDS.minX-3||x>WORLD_BOUNDS.maxX+3||z<WORLD_BOUNDS.minZ-3||z>WORLD_BOUNDS.maxZ+3)continue;
+    const f=rand(),type=f<.38?0:f<.62?1:f<.81?2:3;
+    flower(type,x,z,type===3?.34+rand()*.27:.19+rand()*.23,.76+rand()*.46,.18+rand()*.45);used++;
+  }
+  for(const [x,z,h,w,t] of edgePlants.flowers)flower(rand()<.43?0:rand()<.55?2:3,x,z,h,w,t);
+  // Przy przykładach XR pozostaje cieplejsza oprawa, ale stożki zastępuje miękka kępa traw.
+  for(const zone of XR_EXAMPLES){
+    const r=seeded(9128+Math.round(Math.abs(zone.pos[2])*100));
+    const gap=r()*Math.PI*2;
+    const n=light?12:24;
+    for(let k=0;k<n;k++){
+      const a=gap+k/n*Math.PI*2+(r()-.5)*.28,dist=1.86+r()*.71;
+      const x=zone.pos[0]+Math.cos(a)*dist,z=zone.pos[2]+Math.sin(a)*dist;
+      if(r()<.16||meadowPlantSite(x,z).trail<.35)continue;
+      tuft(x,z,light?4:8,.22+r()*.20,.025,.66,.46,.115+r()*.09);
+      if(r()<.57)flower(r()<.72?3:0,x+.11,z-.04,.24+r()*.21,.80+r()*.32,.65);
+      shade.push([x,z,.35,.32,.13]);
+    }
+  }
+  // Naturalne siedliska: wysokie kępki, sporadyczne kwiaty i niskie, ażurowe krzewy.
+  if(NATURE.enabled&&NATURE.flowerCount>0)for(let pi=0;pi<MEADOW_PATCHES.length;pi++){
+    const patch=MEADOW_PATCHES[pi],n=Math.round((light?21:53)*clamp(Math.sqrt(patch.rx*patch.rz/22),.55,1.24));
+    for(let k=0;k<n;k++){
+      const [x,z]=patchPosition(patch,rand);
+      if(!meadowTallAllowed(x,z,.15))continue;
+      const r=rand(),h=.30+Math.pow(r,.75)*.59;
+      tuft(x,z,light?4+Math.floor(rand()*3):7+Math.floor(rand()*5),h,.021+rand()*.014,.35+rand()*.42,patch.tone*.62,.13+rand()*.23);
+      shade.push([x,z,.54+rand()*.18,.41+rand()*.27,.17]);
+      if(rand()<Math.min(.9,(light?.38:.49)*flowerDensity)){
+        const style=rand(),type=style<.32?3:style<.57?0:style<.80?1:2;
+        flower(type,x+(rand()-.5)*.17,z+(rand()-.5)*.17,
+          type===3?.47+rand()*.34:.30+rand()*.29,.83+rand()*.38,patch.tone);
+      }
+    }
+    const selected=[];
+    const count=light?Math.ceil(patch.shrubs*.60):patch.shrubs;
+    for(let k=0,tries=0;k<count&&tries<55;tries++){
+      const [x,z]=patchPosition(patch,rand);
+      if(!meadowTallAllowed(x,z,1.1)||selected.some(p=>Math.hypot(x-p[0],z-p[1])<1.7))continue;
+      const h=.55+rand()*.29,w=.72+rand()*.37;
+      shrubs[(pi+k)%2].push([x,z,h,w,patch.tone,rand()]);
+      shade.push([x,z,w*.76,w*.82,.28]);selected.push([x,z]);k++;
+    }
+  }
+  return {grass,flowers,shrubs,shade};
+}
+// Własna mgła w shaderach: dokładnie ten sam parametr gęstości co reszta sceny.
+// Nie potrzeba żywych tekstur ani kosztownych map cieni; rośliny mają własne cieniowanie.
+function meadowPlantUniforms(swing=1){
+  const T=AFRAME.THREE;
+  return {uTime:{value:0},uViewer:{value:new T.Vector3(1000,0,1000)},
+    uWind:{value:NATURE.enabled?NATURE.windStrength:0},uResponse:{value:NATURE.enabled?NATURE.responseStrength:0},
+    uRadius:{value:NATURE.responseRadius},uFogDensity:{value:.012},uSwing:{value:swing}};
+}
+const MEADOW_PLANT_MOTION=`
+  uniform float uTime;uniform vec3 uViewer;uniform float uWind;
+  uniform float uResponse;uniform float uRadius;uniform float uFogDensity;uniform float uSwing;
+  varying vec3 vColor;varying float vFade;varying float vFog;
+  ${MEADOW_PLANT_FADE}
+  vec2 meadowWind(vec2 root,float phase){
+    float swell=.48+.27*sin(root.x*.11+root.y*.077-uTime*.73)
+                  +.18*sin(root.x*.05-root.y*.13-uTime*.41+1.6);
+    float flutter=.06*sin(uTime*1.72+phase*6.2831853)+.025*sin(uTime*3.1+phase*18.);
+    float distant=1.-.65*smoothstep(28.,78.,length(root-uViewer.xz));
+    return vec2(.84,.49)*(.42*swell+flutter)*uWind*distant;
+  }
+  vec2 meadowTouch(vec2 root){
+    vec2 delta=root-uViewer.xz;float d=length(delta);
+    float near=1.-smoothstep(.26,max(.55,uRadius),d);
+    return delta/max(d,.18)*(.40*near*uResponse);
+  }
+  void finishPlant(vec3 world){
+    vec4 mv=modelViewMatrix*vec4(world,1.);
+    float d=max(0.,-mv.z)*uFogDensity;
+    vFog=1.-exp(-d*d);vFade=edgeFade(world);
+    gl_Position=projectionMatrix*mv;
+  }`;
+const MEADOW_PLANT_FRAGMENT=`varying vec3 vColor;varying float vFade;varying float vFog;
+  void main(){
+    float alpha=vFade*(1.-smoothstep(.965,.999,vFog));
+    if(alpha<.035)discard;
+    vec3 air=vec3(220.,232.,227.)/255.;
+    gl_FragColor=vec4(mix(vColor,air,vFog),alpha);
+  }`;
+const MEADOW_GRASS_VS=`
+  attribute vec3 aOrigin;attribute vec4 aGrowth;attribute vec4 aForm;attribute float aRib;
+  ${MEADOW_PLANT_MOTION}
+  void main(){
+    float t=position.y,ang=aGrowth.w*6.2831853;
+    float c=cos(ang),s=sin(ang),h=aGrowth.x,w=aGrowth.y;
+    float arc=h*aForm.x*pow(t,1.68);
+    float twist=sin(t*3.2+aForm.w*6.28)*w*.77*t;
+    vec2 local=vec2(position.x*w+twist,arc+position.z*w);
+    vec2 xy=vec2(local.x*c-local.y*s,local.x*s+local.y*c);
+    vec2 flex=meadowWind(aOrigin.xz,aForm.w)*uSwing+meadowTouch(aOrigin.xz);
+    vec3 world=vec3(aOrigin.x+xy.x,aOrigin.y+h*(t-aForm.y*t*t*t),aOrigin.z+xy.y);
+    world.xz+=flex*h*t*t;
+    world.y-=length(flex)*h*.11*t*t*t;
+    float tone=aGrowth.z,dry=aForm.z;
+    vec3 root=mix(vec3(.245,.335,.207),vec3(.385,.455,.284),tone);
+    vec3 end=mix(vec3(.423,.535,.328),vec3(.627,.684,.456),tone);
+    root=mix(root,vec3(.44,.40,.245),dry*.64);
+    end=mix(end,vec3(.705,.634,.404),dry*.83);
+    float light=.89+.10*sin(ang+.53)+.045*aRib+.04*sin(aForm.w*29.);
+    vColor=mix(root,end,smoothstep(.04,.93,t))*light;
+    finishPlant(world);
+  }`;
+
+// W bliskim LOD źdźbło ma zagięcie wzdłuż nerwu i cztery płynne odcinki.
+// Dalsze źdźbła zachowują tę samą krzywiznę i kolor, przy mniej złożonej siatce.
+function makeGrassBlade(T,detail){
+  const rows=detail?[[0,.32],[.16,.47],[.34,.53],[.55,.43],[.78,.23]]:[[0,.32],[.48,.46]];
+  const n=detail?3:2,verts=[],ribs=[],indices=[];
+  for(const [y,width] of rows){
+    verts.push(-width,y,0);ribs.push(.12);
+    if(detail){verts.push(0,y,-.19*width);ribs.push(1);}
+    verts.push(width,y,0);ribs.push(.08);
+  }
+  const tip=verts.length/3;verts.push(0,1,0);ribs.push(.6);
+  for(let i=0;i<rows.length-1;i++)for(let k=0;k<n-1;k++){
+    const a=i*n+k,b=a+n;indices.push(a,b,a+1,a+1,b,b+1);
+  }
+  for(let k=0;k<n-1;k++)indices.push((rows.length-1)*n+k,tip,(rows.length-1)*n+k+1);
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+  geo.setAttribute('aRib',new T.Float32BufferAttribute(ribs,1));geo.setIndex(indices);return geo;
+}
+function makeMeadowGrass(T,plants){
+  const group=new T.Group(),tiles=new Map(),light=MEADOW.quality==='light',size=22;
+  const baseHigh=makeGrassBlade(T,true),baseLow=makeGrassBlade(T,false);
+  const material=new T.ShaderMaterial({uniforms:meadowPlantUniforms(1),vertexShader:MEADOW_GRASS_VS,
+    fragmentShader:MEADOW_PLANT_FRAGMENT,transparent:true,depthWrite:true,depthTest:true,side:T.DoubleSide});
+  // Batching w odrębnych kaflach: GPU pomija niewidoczne fragmenty polany.
+  for(const blade of plants){
+    const key=Math.floor(blade[0]/size)+':'+Math.floor(blade[1]/size);
+    if(!tiles.has(key))tiles.set(key,[]);
+    tiles.get(key).push(blade);
+  }
+  const lod=[];
+  for(const set of tiles.values()){
+    const roots=[],growth=[],form=[];
+    let minX=Infinity,minZ=Infinity,maxX=-Infinity,maxZ=-Infinity;
+    for(const [x,z,h,w,t,a,lean,droop,dry,phase] of set){
+      roots.push(x,-.097,z);growth.push(h,w,t,a);form.push(lean,droop,dry,phase);
+      minX=Math.min(minX,x);maxX=Math.max(maxX,x);minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z);
+    }
+    const center=new T.Vector3((minX+maxX)/2,.4,(minZ+maxZ)/2);
+    const radius=.5*Math.hypot(maxX-minX,maxZ-minZ)+1.8;
+    const attributes={aOrigin:new T.InstancedBufferAttribute(new Float32Array(roots),3),
+      aGrowth:new T.InstancedBufferAttribute(new Float32Array(growth),4),
+      aForm:new T.InstancedBufferAttribute(new Float32Array(form),4)};
+    const meshFor=base=>{
+      const g=new T.InstancedBufferGeometry();
+      g.setAttribute('position',base.getAttribute('position'));g.setAttribute('aRib',base.getAttribute('aRib'));
+      g.setIndex(base.index);
+      for(const name in attributes)g.setAttribute(name,attributes[name]);
+      g.instanceCount=set.length;g.boundingSphere=new T.Sphere(center.clone(),radius);
+      const mesh=new T.Mesh(g,material);mesh.renderOrder=-3;return mesh;
+    };
+    const hi=meshFor(baseHigh),lo=meshFor(baseLow);hi.visible=false;group.add(hi,lo);
+    lod.push({center,radius,hi,lo,high:false});
+  }
+  group.userData.lod=lod;group.userData.windMaterials=[material];
+  group.userData.light=light;group.name='Smukłe źdźbła — kafelki LOD';
+  return group;
+}
+function updateMeadowGrassLOD(group,eye){
+  const near=group.userData.light?8:12;
+  for(const tile of group.userData.lod){
+    const distance=Math.max(0,eye.distanceTo(tile.center)-tile.radius);
+    const useHigh=distance<(tile.high?near+6:near);
+    if(useHigh!==tile.high){tile.high=useHigh;tile.hi.visible=useHigh;tile.lo.visible=!useHigh;}
+  }
+}
+
+// Rozmyta warstwa gruntu integruje bogatsze siedliska z dotychczasową murawą.
+function makePlantGroundShade(T,plants){
+  const b=WORLD_BOUNDS,m=MEADOW_FRINGE,w=b.maxX-b.minX+2*m,h=b.maxZ-b.minZ+2*m;
+  const cv=document.createElement('canvas');cv.width=512;cv.height=1024;
+  const ctx=cv.getContext('2d'),stamp=document.createElement('canvas');stamp.width=stamp.height=64;
+  const sc=stamp.getContext('2d'),rad=sc.createRadialGradient(32,32,1,32,32,32);
+  rad.addColorStop(0,'rgba(40,56,33,.88)');rad.addColorStop(.4,'rgba(49,66,38,.50)');rad.addColorStop(1,'rgba(49,66,38,0)');
+  sc.fillStyle=rad;sc.fillRect(0,0,64,64);
+  for(const [x,z,rx,rz,a] of plants.shade){
+    const sx=(x-b.minX+m)/w*cv.width,sz=(z-b.minZ+m)/h*cv.height;
+    const dx=rx*cv.width/w,dz=rz*cv.height/h;
+    ctx.globalAlpha=a;ctx.drawImage(stamp,sx-dx,sz-dz,2*dx,2*dz);
+  }
+  ctx.globalAlpha=1;
+  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+  const mat=new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1});
+  const mesh=new T.Mesh(new T.PlaneGeometry(w,h),mat);mesh.rotation.x=-Math.PI/2;
+  mesh.position.set((b.minX+b.maxX)/2,-.098,(b.minZ+b.maxZ)/2);mesh.renderOrder=-10;
   return mesh;
 }
+
 // Naturalne, jasne zakończenia ścieżek. Jeden współdzielony teksturowany krąg
 // pod KAŻDYM napisem — również wtedy, gdy szlak prowadzi dalej przez PRACOWNIĘ.
 function clearingRadius(item){
@@ -1074,102 +1435,198 @@ function makeMeadowSun(T){
   halo.scale.set(34,34,1);halo.position.z=.1;group.add(halo);
   return group;
 }
-// Niskie rośliny i kwiaty jako jedna instancjonowana geometria; żadnych osobnych animowanych obiektów.
-const BOTANICAL_VS=`uniform float uTime;
-  uniform vec3 uViewer;
-  uniform float uWind;
-  uniform float uResponse;
-  uniform float uRadius;
-  attribute vec3 aOrigin;
-  attribute vec4 aGrowth;
-  attribute vec3 color;
-  varying vec3 vColor;
-  varying float vFade;
+// Geometrie łodyg i liści, złożone w jeden wspólny model na gatunek.
+// Wszystkie sylwetki mają rzeczywistą objętość w przestrzeni — bez billboardów.
+function meadowMatVec(a,b,t){return a.map((v,i)=>lerp(v,b[i],t));}
+function botanicalBuilder(){
+  const vertices=[],colors=[],flex=[];
+  const tri=(a,b,c,co,f=0)=>{
+    for(const v of [a,b,c]){vertices.push(...v);colors.push(...co);flex.push(f);}
+  };
+  const quad=(a,b,c,d,co,f=0)=>{tri(a,b,c,co,f);tri(a,c,d,co,f);};
+  function stem(a,b,r,co,end=.54){
+    for(let i=0;i<4;i++){
+      const t=i*Math.PI*.5+.7,u=t+Math.PI*.5;
+      const p=(v,ang,rad)=>[v[0]+Math.cos(ang)*rad,v[1],v[2]+Math.sin(ang)*rad];
+      quad(p(a,t,r),p(a,u,r),p(b,u,r*end),p(b,t,r*end),
+        meadowMatVec(co,[.59,.62,.34],.16+.10*Math.sin(t)),0);
+    }
+  }
+  // Lancetowaty liść, lekko wygięty i złożony wzdłuż nerwu centralnego.
+  function leaf(a,b,width,co,fold=.018){
+    const ang=Math.atan2(b[2]-a[2],b[0]-a[0])+Math.PI/2;
+    const c=Math.cos(ang),s=Math.sin(ang);
+    const row=(t,f)=>{const m=meadowMatVec(a,b,t),arc=Math.sin(Math.PI*t)*fold;
+      return [[m[0]+c*width*f,m[1]-arc*.45,m[2]+s*width*f],
+        [m[0],m[1]+arc,m[2]],[m[0]-c*width*f,m[1]-arc*.28,m[2]-s*width*f]];};
+    const [l1,rib1,r1]=row(.30,.87),[l2,rib2,r2]=row(.68,.68);
+    const dark=co.map(v=>v*.93),lit=co.map(v=>v*1.04);
+    tri(a,l1,rib1,dark,1);tri(a,rib1,r1,lit,1);
+    quad(l1,l2,rib2,rib1,dark,1);quad(rib1,rib2,r2,r1,lit,1);
+    tri(l2,b,rib2,dark,1);tri(rib2,b,r2,lit,1);
+  }
+  function disk(center,radius,co,segments=8){
+    for(let i=0;i<segments;i++){
+      const a=i/segments*6.2831853,b=(i+1)/segments*6.2831853;
+      const p=[center[0]+Math.cos(a)*radius,center[1]-.009,center[2]+Math.sin(a)*radius];
+      const q=[center[0]+Math.cos(b)*radius,center[1]-.009,center[2]+Math.sin(b)*radius];
+      tri(center,p,q,co.map(v=>v*(.94+.08*Math.sin(a+1.4))),.7);
+    }
+  }
+  function petal(center,angle,length,width,co,up){
+    const c=Math.cos(angle),s=Math.sin(angle),p=(r,t,y)=>[center[0]+r*c-t*s,center[1]+y,center[2]+r*s+t*c];
+    const a=p(.008,0,-.013),l=p(length*.51,width,-.004),r=p(length*.51,-width,-.004);
+    const tl=p(length*.89,width*.54,up),tr=p(length*.89,-width*.54,up),tip=p(length,0,up+.008);
+    const mid=p(length*.54,0,.013);
+    tri(a,l,mid,co.map(v=>v*.92),1);tri(a,mid,r,co,1);
+    tri(l,tl,mid,co,1);tri(mid,tr,r,co.map(v=>v*.95),1);
+    tri(tl,tip,mid,co,1);tri(mid,tip,tr,co,1);
+  }
+  return {vertices,colors,flex,tri,quad,stem,leaf,disk,petal,
+    toGeometry(T){const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+      g.setAttribute('aPlantColor',new T.Float32BufferAttribute(colors,3));
+      g.setAttribute('aPart',new T.Float32BufferAttribute(flex,1));return g;}
+  };
+}
+function makeWildflowerBase(T,type){
+  const b=botanicalBuilder(),r=seeded(7009+type*91);
+  const green=[.38,.49,.28],olive=[.42,.51,.30],straw=[.64,.57,.34];
+  const root=[0,0,0],lower=[-.013,.30,.012],upper=[.018,.66,.021],head=[.062,.99,.028];
+  b.stem(root,lower,.009,green,.80);b.stem(lower,upper,.0072,olive,.82);b.stem(upper,head,.0059,green,.50);
+  for(let k=0;k<4;k++){
+    const t=.21+k*.145,a=k*2.35+type*.8,origin=[t*.05-.015,t,.018*t];
+    const len=.09+r()*.07,tip=[origin[0]+Math.cos(a)*len,t+.12+r()*.08,origin[2]+Math.sin(a)*len];
+    b.leaf(origin,tip,.019+r()*.010,k%2?olive:green,.013);
+  }
+  if(type===0){
+    // Jastrun / drobna stokrotka: żółty koszyczek i smukłe kremowe płatki.
+    for(let k=0;k<11;k++){
+      const a=k/11*Math.PI*2+.16,co=[.91+r()*.035,.88+r()*.035,.78+r()*.06];
+      b.petal(head,a,.060+r()*.022,.015+r()*.004,co,.014+r()*.019);
+    }
+    b.disk([head[0],head[1]+.027,head[2]],.025,[.76,.61,.27],12);
+  }else if(type===1){
+    // Tępo zakończony kwiatostan w chłodnym, lawendowo-fioletowym tonie.
+    for(let k=0;k<8;k++){
+      const a=k*2.399963,yy=.69+k*.040,rr=.042*(1-k/11);
+      const c=[.034+Math.cos(a)*rr,yy,.024+Math.sin(a)*rr];
+      b.stem([.025,yy-.045,.024],c,.004,olive,.41);
+      for(let j=0;j<4;j++)b.petal(c,a+j*Math.PI*.50,.024+r()*.008,.009,[.62+r()*.07,.57+r()*.06,.73+r()*.07],.007);
+      b.disk([c[0],c[1]+.013,c[2]],.010,[.61,.53,.66],5);
+    }
+  }else if(type===2){
+    // Baldach/siedem drobnych, kremowych główek na rozgałęzionych łodyżkach.
+    for(let k=0;k<7;k++){
+      const a=k*2.399963,rr=k===0?0:.052+r()*.030;
+      const c=[head[0]+Math.cos(a)*rr,.93+r()*.095,head[2]+Math.sin(a)*rr];
+      b.stem(upper,c,.0038,olive,.42);
+      for(let j=0;j<4;j++)b.petal(c,a+j*Math.PI*.50,.023+r()*.007,.010,[.89,.87,.75+r()*.05],.008);
+      b.disk([c[0],c[1]+.011,c[2]],.011,[.76,.65,.36],6);
+    }
+  }else{
+    // Dojrzałe źdźbło z wiechą nasienną; smukłe, w barwie suszonej trawy.
+    for(let k=0;k<10;k++){
+      const t=k/10,a=k*2.399963+type,rr=.093*(1-t)*(.53+r()*.47);
+      const c=[.036+Math.cos(a)*rr,.70+t*.32,.025+Math.sin(a)*rr];
+      const p=[.031,.66+t*.34,.02],tip=[c[0]+Math.cos(a)*.014,c[1]+.072,c[2]+Math.sin(a)*.014];
+      b.stem(p,c,.004,straw,.40);
+      b.leaf(c,tip,.013,[.71+r()*.08,.60+r()*.07,.36+r()*.06],.010);
+      b.leaf(c,[tip[0]-.009,tip[1]-.021,tip[2]+.012],.010,[.61,.54,.32],.008);
+    }
+  }
+  return b.toGeometry(T);
+}
+function makeShrubBase(T,variant){
+  const b=botanicalBuilder(),rand=seeded(51427+variant*393);
+  const bark=[.37,.35,.245];
+  const palette=variant?[[.38,.46,.31],[.46,.53,.34],[.51,.56,.37],[.32,.42,.29]]:
+    [[.32,.44,.28],[.38,.50,.31],[.47,.56,.35],[.29,.40,.27]];
+  // Ażurowe drewniejące pędy, różne wysokości i przerwy między liśćmi.
+  // Każdy liść jest złożoną płaszczyzną, a nie kulą oznaczającą całą koronę.
+  for(let k=0;k<10;k++){
+    const a=k*2.399963+rand()*.45,outer=.22+rand()*.50,ht=.48+rand()*.49;
+    const root=[(rand()-.5)*.11,.007,(rand()-.5)*.13];
+    const mid=[Math.cos(a)*outer*.39,ht*.44,Math.sin(a)*outer*.39];
+    const top=[Math.cos(a)*outer,ht,Math.sin(a)*outer];
+    b.stem(root,mid,.011,bark,.72);b.stem(mid,top,.008,bark,.19);
+    for(let j=0;j<4;j++){
+      const t=.28+j*.17,base=meadowMatVec(mid,top,t),side=a+(j%2?1:-1)*(.68+rand()*.55);
+      const reach=.14+rand()*.18;
+      const tip=[base[0]+reach*Math.cos(side),Math.min(1.05,base[1]+.08+rand()*.13),base[2]+reach*Math.sin(side)];
+      b.stem(base,tip,.0042,bark,.23);
+      for(let m=0;m<3;m++){
+        const lh=meadowMatVec(base,tip,.22+.35*m);
+        for(let sign of [-1,1]){
+          const yaw=side+sign*(.66+rand()*.76);
+          const length=(variant?.104:.086)+rand()*.050;
+          const end=[lh[0]+length*Math.cos(yaw),Math.min(1.08,lh[1]-.014+rand()*.088),lh[2]+length*Math.sin(yaw)];
+          const co=palette[Math.floor(rand()*palette.length)];
+          b.leaf(lh,end,variant?.030+rand()*.008:.022+rand()*.010,co,.018);
+        }
+      }
+      if(rand()<.68){
+        const yaw=side+(rand()-.5)*.5;
+        b.leaf(tip,[tip[0]+Math.cos(yaw)*.12,Math.min(1.08,tip[1]+.045),tip[2]+Math.sin(yaw)*.12],
+          .030,palette[k%palette.length],.017);
+      }
+    }
+  }
+  return b.toGeometry(T);
+}
+const BOTANICAL_VS=`
+  attribute vec3 aOrigin;attribute vec4 aGrowth;
+  attribute vec3 aPlantColor;attribute float aPart;
+  ${MEADOW_PLANT_MOTION}
   void main(){
-    float ang=aGrowth.w*6.2831853;
-    float cs=cos(ang),sn=sin(ang);
+    float ang=aGrowth.w*6.2831853,c=cos(ang),s=sin(ang);
     vec3 local=vec3(position.x*aGrowth.y,position.y*aGrowth.x,position.z*aGrowth.y);
-    vec3 w=vec3(aOrigin.x+local.x*cs-local.z*sn,aOrigin.y+local.y,aOrigin.z+local.x*sn+local.z*cs);
-    float wave=sin(aOrigin.x*.10+aOrigin.z*.082-uTime*.57+ang);
-    float wave2=cos(aOrigin.z*.17-aOrigin.x*.06-uTime*.38);
-    vec2 breeze=vec2(.64,.42)*(.064+.032*wave+.016*wave2)*uWind;
-    vec2 diff=aOrigin.xz-uViewer.xz;
-    float d=length(diff);
-    float close=1.-smoothstep(.48,max(.55,uRadius),d);
-    vec2 repel=(diff/max(d,.3))*.11*close*uResponse;
-    w.xz+=pow(clamp(position.y,0.,1.4),1.35)*(breeze+repel);
-    vFade=1.-smoothstep(27.,48.,abs(w.x));
-    vec3 verdant=vec3(.36,.44,.28);
-    vec3 warm=vec3(.72,.60,.38);
-    vec3 petals=mix(color,mix(color,warm,.45),aGrowth.z);
-    vColor=mix(petals,verdant,(1.-step(.5,position.y))*.12);
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(w,1.);
+    vec3 w=vec3(aOrigin.x+local.x*c-local.z*s,aOrigin.y+local.y,aOrigin.z+local.x*s+local.z*c);
+    float t=clamp(position.y,0.,1.16);
+    vec2 breeze=meadowWind(aOrigin.xz,aGrowth.w)*uSwing;
+    vec2 repel=meadowTouch(aOrigin.xz)*uSwing*.60;
+    w.xz+=(breeze+repel)*aGrowth.x*t*t;
+    // Ruch końcówek, niezależny od wolnego kołysania całej łodygi.
+    float rustle=sin(uTime*2.9+position.x*16.+position.z*19.+aGrowth.w*24.);
+    w.xz+=vec2(.009,.006)*rustle*aPart*t*uWind*uSwing;
+    float hue=.91+.11*aGrowth.z+.045*sin(aGrowth.w*21.);
+    vColor=aPlantColor*hue;
+    finishPlant(w);
   }`;
-const BOTANICAL_FS=`varying vec3 vColor;varying float vFade;
-  void main(){float alpha=.94*vFade;if(alpha<.04)discard;gl_FragColor=vec4(vColor,alpha);}`;
-function makeMeadowBotanicals(T,rand){
-  const max=MEADOW.quality==='light'?Math.min(190,NATURE.flowerCount):NATURE.flowerCount;
-  const verts=[],colors=[];
-  function tri(a,b,c,co){for(const v of [a,b,c]){verts.push(...v);colors.push(...co);}}
-  function quad(a,b,c,d,co){tri(a,b,c,co);tri(a,c,d,co);}
-  // Dwie skrzyżowane łodygi z wąskimi źdźbłami.
-  const stem=[.39,.51,.34],stemBright=[.47,.56,.36];
-  quad([-.026,0,0],[.026,0,0],[.010,.98,0],[-.010,.98,0],stem);
-  quad([0,0,-.021],[0,0,.021],[0,.98,.009],[0,.98,-.009],stemBright);
-  // Dwa smukłe listki nadają organiczny zarys także z bliska.
-  tri([0,.30,0],[-.14,.47,.03],[0,.59,0],stem);
-  tri([0,.36,0],[.14,.55,-.02],[0,.65,0],stemBright);
-  // Dwie krzyżujące się korony, z pięcioma drobnymi płatkami każda.
-  const petalColors=[[.83,.77,.62],[.77,.76,.68],[.83,.71,.67],[.78,.73,.60]];
-  for(let plane=0;plane<2;plane++){
-    for(let i=0;i<5;i++){
-      const a=i/5*Math.PI*2+.32;
-      const ux=Math.cos(a),uy=Math.sin(a);
-      const center=[0,1,0];
-      const tip=[ux*.115,1+uy*.095,0];
-      const width=.043;
-      const p1=[ux*.060-uy*width,1+uy*.05+ux*width,0];
-      const p2=[ux*.060+uy*width,1+uy*.05-ux*width,0];
-      const tx=v=>plane===0?v:[v[2],v[1],v[0]];
-      tri(tx(center),tx(p1),tx(tip),petalColors[i%4]);
-      tri(tx(center),tx(tip),tx(p2),petalColors[i%4]);
+function makeMeadowBotanicals(T,plants){
+  const group=new T.Group(),materials=[];
+  function batch(base,set,swing,name){
+    if(!set.length)return;
+    const mat=new T.ShaderMaterial({uniforms:meadowPlantUniforms(swing),vertexShader:BOTANICAL_VS,
+      fragmentShader:MEADOW_PLANT_FRAGMENT,transparent:true,depthWrite:true,depthTest:true,side:T.DoubleSide});
+    // Sześć szerokich regionów na gatunek pozwala pominąć kwiaty i krzewy poza kadrem,
+    // a każdy gatunek wciąż korzysta tylko z jednej siatki bazowej i materiału.
+    const bins=new Map(),b=WORLD_BOUNDS;
+    for(const plant of set){
+      const key=(plant[0]<0?0:1)+':'+clamp(Math.floor((plant[1]-b.minZ)/(b.maxZ-b.minZ)*3),0,2);
+      if(!bins.has(key))bins.set(key,[]);bins.get(key).push(plant);
     }
-  }
-  // Oś kwiatu / pylnik.
-  tri([-.023,1.00,.018],[.023,1.00,.018],[0,1.04,.018],[.73,.61,.41]);
-  tri([-.023,1.00,-.018],[.023,1.00,-.018],[0,1.04,-.018],[.73,.61,.41]);
-  const base=new T.BufferGeometry();
-  base.setAttribute('position',new T.Float32BufferAttribute(verts,3));
-  base.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  const geo=new T.InstancedBufferGeometry();
-  geo.setAttribute('position',base.getAttribute('position'));
-  geo.setAttribute('color',base.getAttribute('color'));
-  const roots=new Float32Array(max*3),growth=new Float32Array(max*4);let used=0;
-  for(let tries=0;tries<max*16&&used<max;tries++){
-    let x,z,practice=false;
-    if(rand()<.68){
-      const zone=XR_EXAMPLES[Math.floor(rand()*XR_EXAMPLES.length)];
-      const r=2.15+rand()*2.75,ang=rand()*Math.PI*2;
-      x=zone.pos[0]+Math.cos(ang)*r; z=zone.pos[2]+Math.sin(ang)*r;
-      practice=true;
-    }else{
-      x=(rand()-.5)*78;z=18-rand()*151;
+    for(const region of bins.values()){
+      const roots=[],growth=[];
+      let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+      for(const [x,z,h,w,t,a] of region){
+        roots.push(x,-.097,z);growth.push(h,w,t,a);
+        minX=Math.min(minX,x);maxX=Math.max(maxX,x);minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z);
+      }
+      const geo=new T.InstancedBufferGeometry();
+      for(const key of ['position','aPlantColor','aPart'])geo.setAttribute(key,base.getAttribute(key));
+      geo.setAttribute('aOrigin',new T.InstancedBufferAttribute(new Float32Array(roots),3));
+      geo.setAttribute('aGrowth',new T.InstancedBufferAttribute(new Float32Array(growth),4));geo.instanceCount=region.length;
+      geo.boundingSphere=new T.Sphere(new T.Vector3((minX+maxX)/2,.4,(minZ+maxZ)/2),.5*Math.hypot(maxX-minX,maxZ-minZ)+2.2);
+      const mesh=new T.Mesh(geo,mat);mesh.name=name;mesh.renderOrder=-2;group.add(mesh);
     }
-    if(meadowDistanceToPaths(x,z).edge < (practice?.48:.76))continue;
-    if(ALL_ZONES.some(zone=>Math.hypot(x-zone.pos[0],z-zone.pos[2])<clearingRadius(zone)*.91))continue;
-    const i=used++;
-    roots[i*3]=x;roots[i*3+1]=-.09;roots[i*3+2]=z;
-    growth[i*4]=practice?.26+rand()*.23:.20+rand()*.24;
-    growth[i*4+1]=practice?.82+rand()*.40:.65+rand()*.48;
-    growth[i*4+2]=practice?1:rand()*.45;
-    growth[i*4+3]=rand();
+    materials.push(mat);
   }
-  geo.setAttribute('aOrigin',new T.InstancedBufferAttribute(roots.slice(0,used*3),3));
-  geo.setAttribute('aGrowth',new T.InstancedBufferAttribute(growth.slice(0,used*4),4));
-  geo.instanceCount=used;
-  const mat=new T.ShaderMaterial({uniforms:{uTime:{value:0},uViewer:{value:new T.Vector3(1000,0,1000)},uWind:{value:NATURE.enabled?NATURE.windStrength:0},uResponse:{value:NATURE.enabled?NATURE.responseStrength:0},uRadius:{value:NATURE.responseRadius}},vertexShader:BOTANICAL_VS,fragmentShader:BOTANICAL_FS,side:T.DoubleSide,transparent:true,depthWrite:false,depthTest:true});
-  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.renderOrder=-2;
-  return mesh;
+  const names=['Jastruny i stokrotki','Fioletowe kwiatostany','Jasne baldachy','Wiechy nasienne'];
+  for(let k=0;k<plants.flowers.length;k++)batch(makeWildflowerBase(T,k),plants.flowers[k],k===3?.92:.76,names[k]);
+  for(let k=0;k<plants.shrubs.length;k++)batch(makeShrubBase(T,k),plants.shrubs[k],.18,'Niski krzew — wariant '+(k+1));
+  group.name='Dzika roślinność polany';group.userData.windMaterials=materials;
+  return group;
 }
 
 // Delikatne nasiona unoszone przez wiatr. GPU animuje je niezależnie od punktów napisów.
@@ -1224,9 +1681,10 @@ const CLOUD_SHADOW_FS=`uniform float uTime;varying vec2 vWorld;
     gl_FragColor=vec4(.26,.32,.25,mask*.070);
   }`;
 function makeCloudShadow(T){
-  const geo=new T.PlaneGeometry(205,205);
+  const b=WORLD_BOUNDS;
+  const geo=new T.PlaneGeometry(b.maxX-b.minX+2*MEADOW_FRINGE,b.maxZ-b.minZ+2*MEADOW_FRINGE);
   const mat=new T.ShaderMaterial({uniforms:{uTime:{value:0}},vertexShader:CLOUD_SHADOW_VS,fragmentShader:CLOUD_SHADOW_FS,transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide});
-  const mesh=new T.Mesh(geo,mat);mesh.rotation.x=-Math.PI/2;mesh.position.set(0,-.095,-48);mesh.renderOrder=-9;
+  const mesh=new T.Mesh(geo,mat);mesh.rotation.x=-Math.PI/2;mesh.position.set((b.minX+b.maxX)/2,-.095,(b.minZ+b.maxZ)/2);mesh.renderOrder=-9;
   return mesh;
 }
 
@@ -1254,7 +1712,6 @@ function makePracticeDecks(T){
   const deckGeo=new T.CylinderGeometry(1.3,1.38,.17,28,1,false);
   const trimGeo=new T.TorusGeometry(1.32,.035,12,42);
   const trimMat=new T.MeshLambertMaterial({color:'#8d5f43'});
-  const tuftGeo=new T.ConeGeometry(.06,.42,5);
   XR_EXAMPLES.forEach((item,i)=>{
     const rng=seeded(820+i*131), island=new T.Group();island.position.set(item.pos[0],0,item.pos[2]);
     const deck=new T.Mesh(deckGeo,[deckSideMat.clone(),deckTopMat.clone(),deckSideMat.clone()]);
@@ -1263,27 +1720,235 @@ function makePracticeDecks(T){
     const trim=new T.Mesh(trimGeo,trimMat.clone());trim.rotation.x=Math.PI/2;trim.position.y=.116;trim.scale.set(deck.scale.x,deck.scale.z,1);island.add(trim);
     const warmRing=new T.Mesh(new T.RingGeometry(1.95,2.04,64),new T.MeshBasicMaterial({color:'#b3825d',transparent:true,opacity:.30,side:T.DoubleSide,depthWrite:false}));
     warmRing.rotation.x=-Math.PI/2;warmRing.position.y=-.069;warmRing.renderOrder=-2;island.add(warmRing);
-    const tuftMats=['#cfba7b','#c7a975','#b79b63','#d8c894'].map(c=>new T.MeshBasicMaterial({color:c}));
-    for(let k=0;k<20;k++){
-      const t=new T.Mesh(tuftGeo,tuftMats[k%tuftMats.length].clone());
-      const ang=(k/20)*Math.PI*2 + (rng()-.5)*.24, rr=1.58+rng()*.54;
-      t.position.set(Math.cos(ang)*rr,.12,Math.sin(ang)*rr);
-      t.scale.set(.72+rng()*.52,1.0+rng()*.42,.72+rng()*.52);
-      t.rotation.y=rng()*Math.PI;
-      island.add(t);
-    }
     group.add(island);
-    const tufts=new T.Group();
-    for(let k=0;k<28;k++){
-      const m=new T.Mesh(tuftGeo,tuftMats[k%tuftMats.length].clone());
-      const ang=rng()*Math.PI*2, rr=1.4+rng()*1.05;
-      m.position.set(item.pos[0]+Math.cos(ang)*rr,.12,item.pos[2]+Math.sin(ang)*rr);
-      m.scale.set(.7+rng()*.55,1.0+rng()*.45,.7+rng()*.55);m.rotation.y=rng()*Math.PI;
-      tufts.add(m);
-    }
-    group.add(tufts);
   });
   return group;
+}
+
+// Płot polany: wspólne współrzędne z ograniczeniem ruchu, bez dodatkowych plików.
+// Drewno o drobnym usłojeniu i sfazowanych, nieregularnych przekrojach.
+// Statyczne belki łączymy w cztery batche (po jednym na bok), także dla VR.
+const FENCE={
+  setback:.135,        // osie słupków tuż ZA linią dostępną dla spacerującego
+  bay:2.55,            // średnia odległość między słupkami
+  ground:-.10,
+  postMinHeight:.91,
+  postHeightRange:.13,
+  seed:719283
+};
+function fenceLayout(){
+  const b=WORLD_BOUNDS,o=FENCE.setback,r=seeded(FENCE.seed);
+  const corners=[
+    [b.minX-o,b.maxZ+o],[b.maxX+o,b.maxZ+o],
+    [b.maxX+o,b.minZ-o],[b.minX-o,b.minZ-o]
+  ];
+  const normals=[[0,1],[1,0],[0,-1],[-1,0]];
+  const post=(x,z,corner,tx,tz)=>({
+    x,z,corner,tx,tz,height:FENCE.postMinHeight+r()*FENCE.postHeightRange,
+    width:.188+r()*.030,depth:.181+r()*.027,
+    lean:corner?0:(r()-.5)*.045,phase:r()
+  });
+  const ends=corners.map(([x,z])=>post(x,z,true,1,0));
+  return corners.map(([x,z],i)=>{
+    const [ex,ez]=corners[(i+1)%4],len=Math.hypot(ex-x,ez-z),tx=(ex-x)/len,tz=(ez-z)/len;
+    const bays=Math.round(len/FENCE.bay),posts=[ends[i]];
+    for(let k=1;k<bays;k++){
+      const d=k*len/bays+(r()-.5)*.34;
+      posts.push(post(x+tx*d,z+tz*d,false,tx,tz));
+    }
+    posts.push(ends[(i+1)%4]);
+    return {tx,tz,nx:normals[i][0],nz:normals[i][1],posts};
+  });
+}
+function makeFenceWoodTexture(T){
+  const c=document.createElement('canvas');c.width=c.height=1024;
+  const g=c.getContext('2d'),rand=seeded(91207);
+  // Jeden atlas: włókna pionowo w lewej części, słoje czoła w prawej.
+  g.fillStyle='#b9ac96';g.fillRect(0,0,1024,1024);
+  const base=g.createLinearGradient(0,0,768,0);
+  base.addColorStop(0,'#a99d87');base.addColorStop(.24,'#c7b9a2');
+  base.addColorStop(.50,'#b3a58f');base.addColorStop(.76,'#c3b9a5');base.addColorStop(1,'#afa28f');
+  g.fillStyle=base;g.fillRect(0,0,768,1024);
+  g.save();g.beginPath();g.rect(0,0,768,1024);g.clip();
+  // Szerokie, neutralne smugi i włókna o zróżnicowanej długości.
+  for(let i=0;i<95;i++){
+    const x=rand()*768,w=3+rand()*22,shade=rand()>.5?'225,213,191':'93,81,66';
+    g.fillStyle='rgba('+shade+','+(.028+rand()*.07)+')';g.fillRect(x,0,w,1024);
+  }
+  const knots=[{x:163,y:290,rx:11,ry:27},{x:502,y:710,rx:13,ry:31},{x:352,y:86,rx:8,ry:19}];
+  for(let i=0;i<1250;i++){
+    const x=rand()*770,y0=rand()*1024-60,len=75+rand()*540,phase=rand()*6.28,amp=.45+rand()*2.9;
+    g.strokeStyle=rand()>.34?'rgba(75,61,45,'+(.022+rand()*.14)+')':'rgba(248,238,216,'+(.04+rand()*.13)+')';
+    g.lineWidth=.35+rand()*1.25;g.beginPath();
+    for(let y=y0,j=0;y<y0+len;y+=14,j++){
+      let xx=x+Math.sin(y*.011+phase)*amp+.42*Math.sin(y*.037+phase*1.7);
+      for(const k of knots){
+        const dx=x-k.x,dy=y-k.y;
+        xx+=Math.sign(dx||1)*(k.rx*.80)*Math.exp(-Math.abs(dx)/(k.rx*2.7)-dy*dy/(k.ry*k.ry*2.2));
+      }
+      if(!j)g.moveTo(xx,y);else g.lineTo(xx,y);
+    }
+    g.stroke();
+  }
+  for(const k of knots){
+    g.save();g.translate(k.x,k.y);g.rotate(-.08);g.scale(k.rx,k.ry);
+    const grad=g.createRadialGradient(0,0,.03,0,0,1.8);
+    grad.addColorStop(0,'rgba(76,60,44,.48)');grad.addColorStop(.4,'rgba(111,88,63,.22)');grad.addColorStop(1,'rgba(110,86,64,0)');
+    g.fillStyle=grad;g.fillRect(-2,-2,4,4);
+    for(let j=1;j<=6;j++){
+      g.beginPath();g.ellipse(.03*j,0,j*.22,j*.26,.08,0,6.2832);
+      g.strokeStyle='rgba(77,61,46,'+(.10+(7-j)*.025)+')';g.lineWidth=.05;g.stroke();
+    }
+    g.restore();
+  }
+  // Drobne spękania, nieprzesadzone ślady starzenia powierzchni.
+  for(let i=0;i<52;i++){
+    const x=rand()*768,y=rand()*1024,len=18+rand()*104;
+    g.beginPath();g.moveTo(x,y);g.lineTo(x+(rand()-.5)*1.8,y+len*.48);g.lineTo(x+(rand()-.5)*3.2,y+len);
+    g.strokeStyle='rgba(76,66,54,'+(.06+rand()*.13)+')';g.lineWidth=.5+rand()*.8;g.stroke();
+  }
+  g.restore();
+  // Przekrój czołowy; powierzchnia ma ślady piły, koncentryczne słoje i pęknięcia.
+  g.fillStyle='#b9a68b';g.fillRect(784,0,240,240);
+  g.save();g.beginPath();g.rect(784,0,240,240);g.clip();
+  for(let k=1;k<24;k++){
+    const rr=k*8.6;g.beginPath();
+    for(let j=0;j<=90;j++){
+      const a=j/90*6.2831853,r=rr*(1+.035*Math.sin(a*3+k*.11)+.02*Math.cos(a*7));
+      const x=899+Math.cos(a)*r,y=115+Math.sin(a)*r*.90;
+      if(j===0)g.moveTo(x,y);else g.lineTo(x,y);
+    }
+    g.strokeStyle=k%3===0?'rgba(87,66,46,.24)':'rgba(100,77,52,.12)';g.lineWidth=k%3===0?1.5:.8;g.stroke();
+  }
+  for(let j=0;j<6;j++){
+    const a=rand()*6.28;g.beginPath();g.moveTo(899+Math.cos(a)*30,115+Math.sin(a)*30);
+    g.lineTo(899+Math.cos(a+.024)*90,115+Math.sin(a+.024)*90);
+    g.lineTo(899+Math.cos(a)*180,115+Math.sin(a)*180);
+    g.strokeStyle='rgba(82,64,48,.23)';g.lineWidth=.85;g.stroke();
+  }
+  g.restore();
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex;
+}
+function makeMeadowFence(T,layout){
+  const group=new T.Group();group.name='Granice polany';
+  const rand=seeded(FENCE.seed+527),tex=makeFenceWoodTexture(T);
+  const mat=new T.MeshLambertMaterial({map:tex,vertexColors:true,color:'#f2eee5',fog:true});
+  const axis=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),center=new T.Vector3();
+  const shade=new T.Color();
+  // Osiem narożników sfazowanego, nieidealnie ciętego balu.
+  const profile=[[-.31,-.5],[.32,-.5],[.5,-.31],[.5,.30],[.31,.5],[-.32,.5],[-.5,.29],[-.5,-.31]];
+  for(let side=0;side<layout.length;side++){
+    const S=layout[side],positions=[],uv=[],colors=[];
+    function vertex(p,t,k){positions.push(p.x,p.y,p.z);uv.push(t[0],t[1]);colors.push(shade.r*k,shade.g*k,shade.b*k);}
+    function tri(a,b,c,ta,tb,tc,k=1){vertex(a,ta,k);vertex(b,tb,k);vertex(c,tc,k);}
+    function beam(start,end,w,d,hint,isPost){
+      axis.subVectors(end,start).normalize();
+      u.copy(hint).addScaledVector(axis,-hint.dot(axis)).normalize();
+      v.crossVectors(axis,u).normalize();
+      const cut=profile.map(([x,y])=>[x*(.96+rand()*.08),y*(.96+rand()*.08)]);
+      const tones=['#d9d3c5','#ece1d0','#f4e7d2','#ddd6c9','#efe5d6','#e6decf','#cfc9bd'];
+      shade.set(tones[Math.floor(rand()*tones.length)]);
+      const ringCount=4,ts=isPost?[0,.08,.91,1]:[0,.13,.57,1],rings=[];
+      const uvWidth=.16+rand()*.25,uvLeft=.022+rand()*(.697-uvWidth);
+      for(let j=0;j<ringCount;j++){
+        const t=ts[j],bulge=j===0||j===ringCount-1?.89+.06*rand():.95+.08*rand();
+        center.copy(start).lerp(end,t);
+        // Lekki łuk / opadnięcie żerdzi. Słupki bez wygięcia do wnętrza.
+        if(!isPost)center.addScaledVector(u,-Math.sin(Math.PI*t)*(.012+.014*rand()));
+        const ring=cut.map(([a,b],k)=>center.clone()
+          .addScaledVector(u,a*w*bulge)
+          .addScaledVector(v,b*d*bulge)
+          .addScaledVector(axis,(j===ringCount-1&&isPost)?(a*.045+b*.016):0));
+        rings.push(ring);
+      }
+      for(let j=0;j<ringCount-1;j++){
+        for(let k=0;k<8;k++){
+          const n=(k+1)%8,a=rings[j][k],b=rings[j][n],c=rings[j+1][n],d=rings[j+1][k];
+          const U=uvLeft+uvWidth*k/8,V=uvLeft+uvWidth*(k+1)/8;
+          const y0=.035+ts[j]*.93,y1=.035+ts[j+1]*.93;
+          const f=k%2===0?.97:1;
+          tri(a,b,c,[U,y0],[V,y0],[V,y1],f);tri(a,c,d,[U,y0],[V,y1],[U,y1],f);
+        }
+      }
+      const capUV=([a,b])=>[.882+a*.195,.884+b*.195];
+      const capCenter=[.882,.884];
+      for(const j of [0,ringCount-1]){
+        const face=rings[j],mid=new T.Vector3();
+        for(const p of face)mid.add(p);
+        mid.multiplyScalar(1/8);
+        for(let k=0;k<8;k++){
+          const n=(k+1)%8;
+          if(j===0)tri(mid,face[n],face[k],capCenter,capUV(cut[n]),capUV(cut[k]),.91);
+          else tri(mid,face[k],face[n],capCenter,capUV(cut[k]),capUV(cut[n]),.99);
+        }
+      }
+    }
+    const tangent=new T.Vector3(S.tx,0,S.tz),up=new T.Vector3(0,1,0);
+    for(let i=0;i<S.posts.length-1;i++){
+      const p=S.posts[i],q=S.posts[i+1];
+      // Każdy słupek (także narożny) tylko raz. Żerdzie zachodzą na słupki.
+      const hint=p.corner?new T.Vector3(1,0,0):tangent;
+      beam(new T.Vector3(p.x,FENCE.ground-.065,p.z),
+        new T.Vector3(p.x+p.tx*p.lean,FENCE.ground+p.height,p.z+p.tz*p.lean),p.width,p.depth,hint,true);
+      for(const y of [.36,.75]){
+        const inward=.041;
+        const a=new T.Vector3(p.x-S.nx*inward,FENCE.ground+y+(p.phase-.5)*.076,p.z-S.nz*inward);
+        const b=new T.Vector3(q.x-S.nx*inward,FENCE.ground+y+(q.phase-.5)*.076,q.z-S.nz*inward);
+        beam(a,b,.113+rand()*.036,.079+rand()*.026,up,false);
+      }
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    geo.computeVertexNormals();geo.computeBoundingSphere();
+    const mesh=new T.Mesh(geo,mat);mesh.name='Ogrodzenie — bok '+(side+1);group.add(mesh);
+  }
+  // Miękkie cienie kontaktowe pod słupkami, bez kosztownych dynamicznych cieni.
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+  const ctx=canvas.getContext('2d'),g=ctx.createRadialGradient(32,32,1,32,32,32);
+  g.addColorStop(0,'rgba(40,47,30,.48)');g.addColorStop(.42,'rgba(40,47,30,.25)');g.addColorStop(1,'rgba(40,47,30,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,64,64);
+  const shTex=new T.CanvasTexture(canvas);shTex.colorSpace=T.SRGBColorSpace;
+  const pos=[],uv=[],ind=[];
+  for(const S of layout)for(const p of S.posts.slice(0,-1)){
+    const x=p.x+.10,z=p.z+.08,i=pos.length/3,rx=.34,rz=.29;
+    pos.push(x-rx,-.089,z-rz,x+rx,-.089,z-rz,x+rx,-.089,z+rz,x-rx,-.089,z+rz);
+    uv.push(0,0,1,0,1,1,0,1);ind.push(i,i+2,i+1,i,i+3,i+2);
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ind);
+  const shadows=new T.Mesh(geo,new T.MeshBasicMaterial({map:shTex,transparent:true,opacity:.75,depthWrite:false,side:T.DoubleSide}));
+  shadows.renderOrder=-7;group.add(shadows);
+  return group;
+}
+// Dodatkowe rośliny wyłącznie w sąsiedztwie płotu: asymetryczne kępki,
+// o niewyrównanych wysokościach. Korzystają z istniejących shaderów wiatru.
+function fencePlantLocations(layout,light=false){
+  const rand=seeded(FENCE.seed+81),grass=[],flowers=[];
+  for(const S of layout){
+    for(let k=0;k<S.posts.length-1;k++){
+      const p=S.posts[k],q=S.posts[k+1];
+      if(rand()<.20)continue;
+      const t=rand()<.72?.08+rand()*.18:.32+rand()*.56;
+      const outward=rand()<.35?1:-1;
+      const x=lerp(p.x,q.x,t)+S.nx*outward*(.19+rand()*.38);
+      const z=lerp(p.z,q.z,t)+S.nz*outward*(.19+rand()*.38);
+      const n=(light?5:9)+Math.floor(rand()*(light?6:11));
+      for(let i=0;i<n;i++){
+        const a=rand()*6.28,r=.25*Math.sqrt(rand());
+        grass.push([x+r*Math.cos(a),z+r*Math.sin(a),.22+Math.pow(rand(),.75)*.26,.016+rand()*.024,.35+rand()*.55,rand()]);
+      }
+      if(rand()<.34){
+        const count=1+Math.floor(rand()*3);
+        for(let i=0;i<count;i++){
+          const dx=(rand()-.5)*.36,dz=(rand()-.5)*.36;
+          flowers.push([x+dx,z+dz,.23+rand()*.16,.67+rand()*.36,rand()*.45,rand()]);
+        }
+      }
+    }
+  }
+  return {grass,flowers};
 }
 
 AFRAME.registerComponent('august-meadow',{
@@ -1292,24 +1957,32 @@ AFRAME.registerComponent('august-meadow',{
     const add=obj=>{this.el.object3D.add(obj);this.parts.push(obj);return obj;};
     const sky=new T.Mesh(new T.SphereGeometry(MEADOW.skyRadius,36,22),new T.ShaderMaterial({
       vertexShader:MEADOW_SKY_VERTEX,fragmentShader:MEADOW_SKY_FRAGMENT,side:T.BackSide,depthWrite:false,fog:false}));
-    sky.frustumCulled=false;add(sky);
-    const ground=new T.Mesh(new T.PlaneGeometry(800,800),new T.MeshLambertMaterial({
+    sky.frustumCulled=false;sky.renderOrder=-100;add(sky);
+    const ground=new T.Mesh(new T.PlaneGeometry(1100,1100),new T.MeshLambertMaterial({
       color:'#a0b192',map:makeMeadowGroundTexture(T),side:T.DoubleSide,roughness:1}));
     ground.rotation.x=-Math.PI/2;ground.position.set(0,-.10,-48);add(ground);
+    if(HORIZON.enabled&&!new URLSearchParams(location.search).has('bezHoryzontu'))add(makeHorizonLandscape(T));
     const tex=makeMeadowPathTexture(T);
     for(const path of MEADOW.paths)add(makeMeadowPathMesh(T,path,tex,rand));
     const clearingTexture=makeMeadowClearingTexture(T);
     const practiceClearingTexture=makePracticeClearingTexture(T);
     for(const zone of ALL_ZONES)add(makeMeadowClearing(T,zone,clearingTexture,practiceClearingTexture));
-    this.grass=add(makeMeadowGrass(T,rand));
+    const layout=fenceLayout(),edgePlants=fencePlantLocations(layout,MEADOW.quality==='light');
+    add(makeMeadowFence(T,layout));
+    const plants=createMeadowVegetation(seeded(MEADOW.seed+419),edgePlants);
+    add(makePlantGroundShade(T,plants));
+    this.grass=add(makeMeadowGrass(T,plants.grass));
     add(makePracticeDecks(T));
-    this.botanicals=NATURE.enabled&&NATURE.flowerCount>0?add(makeMeadowBotanicals(T,rand)):null;
+    this.botanicals=NATURE.enabled&&NATURE.flowerCount>0?add(makeMeadowBotanicals(T,plants)):null;
     this.seeds=NATURE.enabled&&NATURE.seedCount>0?add(makeMeadowSeeds(T,rand)):null;
     this.cloudShadow=NATURE.enabled&&NATURE.movingShadows?add(makeCloudShadow(T)):null;
-    // Horyzont bez drzew; pozostają niebo i odległościowa mgła A-Frame.
+    // Światło poranka na tle odległych wzgórz.
     this.sun=add(makeMeadowSun(T));
     this.rig=document.querySelector('#rig')?.object3D;
     this.viewerSmooth=new T.Vector3(1000,0,1000);
+    this.vegetationEye=new T.Vector3(...CONFIG.start);this.vegetationLodTime=-1000;
+    this.windMaterials=[...this.grass.userData.windMaterials,...(this.botanicals?.userData.windMaterials||[]),...(this.seeds?[this.seeds.material]:[])];
+    updateMeadowGrassLOD(this.grass,this.vegetationEye);
     this.mainLight=document.querySelector('#meadow-sunlight')?.getObject3D('light')||null;
     this.hemisphere=document.querySelector('#meadow-ambientlight')?.getObject3D('light')||null;
   },
@@ -1322,10 +1995,18 @@ AFRAME.registerComponent('august-meadow',{
       if(this.viewerSmooth.x>900)this.viewerSmooth.copy(p);
       else this.viewerSmooth.lerp(p,1.-Math.exp(-dt*8.));
     }
-    for(const obj of [this.grass,this.botanicals,this.seeds]){
-      if(!obj)continue;
-      obj.material.uniforms.uTime.value=t;
-      obj.material.uniforms.uViewer.value.copy(this.viewerSmooth);
+    const scene=this.el.sceneEl,fog=scene.object3D.fog;
+    for(const mat of this.windMaterials){
+      mat.uniforms.uTime.value=t;
+      mat.uniforms.uViewer.value.copy(this.viewerSmooth);
+      if(mat.uniforms.uFogDensity)mat.uniforms.uFogDensity.value=fog?.density??.012;
+    }
+    // Zmiana LOD poza bliskim kadrem, z histerezą, co ok. ćwierć sekundy.
+    if(time-this.vegetationLodTime>240){
+      this.vegetationLodTime=time;
+      if(scene.camera)scene.camera.getWorldPosition(this.vegetationEye);
+      else if(this.rig)this.vegetationEye.copy(this.rig.position);
+      updateMeadowGrassLOD(this.grass,this.vegetationEye);
     }
     if(this.cloudShadow)this.cloudShadow.material.uniforms.uTime.value=t;
     // Kilkuminutowy rytm światła: bez ostrych, ruchomych cieni na tablicach.
@@ -1364,10 +2045,52 @@ const WILDLIFE = {
   flockNextRange: [52,81],
   firstDeerAfter: new URLSearchParams(location.search).has('testSarna')?1.5:19,
   deerNextRange: new URLSearchParams(location.search).has('testSarna')?[7,12]:[68,108],
-  deerFadeSeconds: 6.5,      // czas łagodnego rozmywania w mgle po przebiegnięciu głównej części trasy
-  deerFogDistance: 37,      // dodatkowy dystans w głąb polany podczas zanikania
+  deerFogDistance: 23,      // łagodny zakręt od płotu dopiero po drugim skoku
   quality: 'standard' // 'standard' / 'light' — tryb light ogranicza ptaki w kluczu
 };
+
+// Tor zwierzęcia korzysta dokładnie z osi płotu; wejście i wyjście to dwa
+// osobne, przestrzennie wyzwalane skoki. Nie zależą od liczby klatek animacji.
+function makeDeerRoute(dir,playerZ,random,modelRadius=1.15){
+  const b=WORLD_BOUNDS,axisLeft=b.minX-FENCE.setback,axisRight=b.maxX+FENCE.setback;
+  const enterX=dir>0?axisLeft:axisRight,exitX=dir>0?axisRight:axisLeft;
+  const half=Math.max(4.3,2.7+1.5*modelRadius);
+  const approach=Math.max(16.5,half+12);
+  const departure=Math.max(22,half+17);
+  const enter=approach,exit=approach+Math.abs(exitX-enterX);
+  const length=exit+departure,speed=7.15+random()*.85;
+  return {dir,enterX,exitX,enter,exit,half,length,speed,duration:length/speed,
+    startX:enterX-dir*approach,
+    startZ:clamp(playerZ-43-random()*10,b.minZ+20,b.maxZ-30),
+    // Wysokość podniesienia modelu uwzględnia górę słupków, nie samą żerdź.
+    apex:FENCE.ground+FENCE.postMinHeight+FENCE.postHeightRange+.04+.61+Math.max(0,modelRadius-1.25)*.36};
+}
+function deerRoutePose(route,age){
+  const distance=clamp(age*route.speed,0,route.length),p=distance/route.length;
+  const curveStart=route.exit+route.half+.8;
+  const curveLength=route.length-curveStart;
+  const bend=clamp((distance-curveStart)/curveLength,0,1);
+  const x=route.startX+route.dir*distance;
+  const z=route.startZ+.58*Math.sin(Math.PI*p)-WILDLIFE.deerFogDistance*bend*bend;
+  const dz=.58*Math.PI*Math.cos(Math.PI*p)/route.length-2*WILDLIFE.deerFogDistance*bend/curveLength;
+  const yaw=Math.atan2(route.dir,dz);
+  // Wybicie przed płotem, najwyższy punkt dokładnie na osi, lądowanie za nim.
+  const cross=Math.abs(distance-route.enter)<Math.abs(distance-route.exit)?route.enter:route.exit;
+  const offset=distance-cross,active=Math.abs(offset)<route.half;
+  const phase=clamp((offset+route.half)/(2*route.half),0,1);
+  const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
+  const weight=active?smooth(phase/.17)*smooth((1-phase)/.17):0;
+  const lift=active?route.apex*Math.pow(Math.sin(Math.PI*phase),1.25):0;
+  // Pochylenie wokół środka tułowia, nie wokół punktu styku kopyt z ziemią.
+  const pitch=active?-.25*Math.cos(Math.PI*phase)*weight:0;
+  const appearing=1-clamp(age/1.30,0,1);
+  const disappearing=clamp((distance-curveStart)/curveLength,0,1);
+  return {distance,p,x,z,yaw,active,phase,weight,lift,pitch,fade:Math.max(appearing,disappearing)};
+}
+function deerJumpJoint(phase,values){
+  const t=clamp(phase,0,1)*(values.length-1),i=Math.min(values.length-2,Math.floor(t));
+  let f=t-i;f=f*f*(3-2*f);return lerp(values[i],values[i+1],f);
+}
 
 AFRAME.registerComponent('meadow-wildlife', {
   init:function(){
@@ -1479,7 +2202,10 @@ AFRAME.registerComponent('meadow-wildlife', {
   makeDeer:function(){
     const T=this.T;
     this.deer=new T.Group();this.deer.visible=false;this.root.add(this.deer);
-    this.deerFallback=new T.Group();this.deerFallback.scale.setScalar(.68);this.deer.add(this.deerFallback);
+    this.deerBody=new T.Group();this.deerBody.position.y=.64;this.deer.add(this.deerBody);
+    this.deerModelRoot=new T.Group();this.deerModelRoot.position.y=-.64;this.deerBody.add(this.deerModelRoot);
+    this.deerFallback=new T.Group();this.deerFallback.scale.setScalar(.68);this.deerModelRoot.add(this.deerFallback);
+    this.deerAssetRadius=1.15;
     this.deerJoints={front:[],hind:[]};
     const coat=new T.MeshStandardMaterial({color:'#a9784b',roughness:1,metalness:0,flatShading:false});
     const coatDark=new T.MeshStandardMaterial({color:'#885b3b',roughness:1,metalness:0});
@@ -1616,7 +2342,7 @@ AFRAME.registerComponent('meadow-wildlife', {
     });
     // Zintegrowany cień, niższy i subtelniejszy przy skokach.
     const shadow=new T.Mesh(new T.CircleGeometry(.84,36),new T.MeshBasicMaterial({color:'#5a6259',transparent:true,opacity:.11,depthWrite:false,side:T.DoubleSide}));
-    shadow.rotation.x=-Math.PI/2;shadow.position.y=.008;shadow.scale.set(.74,1.3,1);this.deer.add(shadow);this.deerShadow=shadow;
+    shadow.rotation.x=-Math.PI/2;shadow.position.y=FENCE.ground+.014;shadow.scale.set(.74,1.3,1);this.deer.add(shadow);this.deerShadow=shadow;
     this.deerRestY=0;
     this.deerFogColor=new T.Color('#dce8e3');
     this.deerFadeEntries=[];
@@ -1682,8 +2408,15 @@ AFRAME.registerComponent('meadow-wildlife', {
       model.updateMatrixWorld(true);
       const b=new T.Box3().setFromObject(model);
       model.position.y-=b.min.y;
+      // Wyśrodkuj model w osi biegu; rozmiar wpływa na zapas skoku.
+      model.position.x-=(b.min.x+b.max.x)*.5;
+      model.position.z-=(b.min.z+b.max.z)*.5;
+      this.deerAssetRadius=Math.max(1.15,Math.hypot((b.max.x-b.min.x)*.5,(b.max.z-b.min.z)*.5)+.22);
       model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
-      this.deer.add(model);this.deerFallback.visible=false;
+      this.deerModelRoot.add(model);
+      // Nie podmieniaj sylwetki podczas trwającej sekwencji skoków.
+      model.visible=!this.deer.visible;
+      if(model.visible)this.deerFallback.visible=false;
       this.registerDeerFadeMaterials(model);
       // Model może załadować się w trakcie biegu — natychmiast dopasuj go do aktualnego zanikania.
       this.setDeerFogFade(this.currentDeerFade||0);
@@ -1699,80 +2432,77 @@ AFRAME.registerComponent('meadow-wildlife', {
     if(!this.deer)return;
     this.deerAge=0;this.deer.visible=true;
     const randomDir=this.rng()>.5?1:-1;
-    // Jeśli klucz już wyznaczył kierunek, sarna biegnie przeciwnie.
-    // Dotyczy również pierwszego przelotu, który zaczyna się przed sarną.
+    // Zachowujemy przeciwny kierunek przelotu ptaków i biegu sarny.
     this.deerDir=this.flockDir?-this.flockDir:randomDir;
+    if(this.deerReady&&this.deerAsset){
+      this.deerAsset.visible=true;this.deerFallback.visible=false;
+      this.deerAction?.reset().play();
+    }
     const playerZ=this.rig?this.rig.position.z:10;
-    // Początek pozostaje taki jak poprzednio; dopiero na końcu trasa łagodnie
-    // skręca w głąb polany, a sylwetka rozpływa się we mgle.
-    const z=Math.max(-144,Math.min(-43,playerZ-46-this.rng()*12));
-    this.deerStartZ=z;
-    this.deerStartX=-48*this.deerDir;
-    this.deer.position.set(this.deerStartX,0,z);
-    this.deer.rotation.y=this.deerDir*Math.PI/2;
-    this.deerRunSeconds=10+this.rng()*2.5;
-    this.deerFadeSeconds=WILDLIFE.deerFadeSeconds;
-    this.deerDuration=this.deerRunSeconds+this.deerFadeSeconds;
-    this.deerArc=.38+.25*this.rng();
-    this.deerSpeed=96/this.deerRunSeconds;
-    this.currentDeerFade=0;
-    this.deerShadowBaseOpacity=.11;
-    this.setDeerFogFade(0);
+    const radius=this.deerReady?this.deerAssetRadius:1.15;
+    this.deerRoute=makeDeerRoute(this.deerDir,playerZ,this.rng,radius);
+    this.deerDuration=this.deerRoute.duration;
+    this.deerArc=.13+.075*this.rng();
+    this.deer.position.set(this.deerRoute.startX,0,this.deerRoute.startZ);
+    this.deer.rotation.set(0,this.deerDir*Math.PI/2,0);
+    this.deerBody.position.y=.64;this.deerBody.rotation.set(0,0,0);
+    this.currentDeerFade=1;this.deerShadowBaseOpacity=.11;
+    this.setDeerFogFade(1);
   },
   updateDeer:function(dt,t){
     if(!this.deer)return;
     if(!this.deer.visible&&t>=this.nextDeer)this.startDeer();
     if(!this.deer.visible)return;
     this.deerAge+=dt;
-    const p=Math.min(1,this.deerAge/this.deerDuration);
-    const runProgress=Math.min(1,this.deerAge/this.deerRunSeconds);
-    const exitProgress=Math.max(0,Math.min(1,(this.deerAge-this.deerRunSeconds)/this.deerFadeSeconds));
-    const curve=exitProgress*exitProgress*(3-2*exitProgress);
-    // Przez pierwsze 10–12 sekund przebieg i jego tempo są jak poprzednio.
-    // Potem sarna biegnie jeszcze dalej i łagodnym łukiem oddala się w mgłę.
-    this.deer.position.x=this.deerStartX+this.deerDir*(96*runProgress+21*exitProgress);
-    this.deer.position.z=this.deerStartZ-WILDLIFE.deerFogDistance*curve
-      +.10*Math.sin(this.deerAge*.6);
-    this.deer.rotation.y=this.deerDir*(Math.PI/2)+this.deerDir*.50*curve;
-    const stride=this.deerAge*1.75;
-    const phase=stride-Math.floor(stride);
-    const eased=Math.pow(Math.sin(Math.PI*phase),1.6);
-    const extra=(Math.floor(stride)%4===2)?.20:0;
-    // Skok ma fazę wybicia, lotu i lądowania; podskok występuje co takt.
+    const pose=deerRoutePose(this.deerRoute,this.deerAge);
+    this.deer.position.set(pose.x,0,pose.z);
+    this.deer.rotation.y=pose.yaw;
+    const stride=this.deerAge*1.75,phase=stride-Math.floor(stride);
     const air=Math.max(0,Math.sin(Math.PI*phase));
-    const height=(this.deerArc+extra)*air*air;
-    const gather=(phase<.12)?Math.sin(Math.PI*phase/.12)*.08:0;
-    this.deer.position.y=height-gather;
-    this.deer.rotation.z=.014*Math.sin(stride*Math.PI*2)+.012*Math.sin(this.deerAge*.9);
+    const extra=(Math.floor(stride)%4===2)?.055:0;
+    const hop=(this.deerArc+extra)*air*air;
+    const gather=(phase<.12)?Math.sin(Math.PI*phase/.12)*.035:0;
+    // W locie znika zwykłe podbijanie tułowia; łuk jest jeden i ciągły.
+    const height=pose.lift+(hop-gather)*(1-pose.weight);
+    this.deerBody.position.y=.64+height;
+    this.deerBody.rotation.x=pose.pitch+.020*Math.sin(stride*Math.PI*2+.3)*(1-pose.weight);
+    this.deerBody.rotation.z=.012*Math.sin(stride*Math.PI*2)*(1-pose.weight);
     if(this.deerFallback.visible){
-      const legs=[...this.deerJoints.front,...this.deerJoints.hind];
-      // Przednie nogi sięgają do przodu przed lądowaniem; tylne
-      // odpychają zwierzę od podłoża, potem podwijają się w locie.
       const angle=Math.PI*2*phase;
       const frontUpper=-.18-.53*Math.sin(angle+.25);
       const hindUpper=.18+.70*Math.sin(angle-1.10);
+      // Przy wybiciu tylne nogi odpychają się, w środku lotu obie pary
+      // podwijają się pod tułów, a przed lądowaniem przednie sięgają ziemi.
+      const k=pose.phase,w=pose.weight;
+      const jFront=deerJumpJoint(k,[-.48,-1.02,-.94,-.66,-.28]);
+      const jFrontK=deerJumpJoint(k,[.20,1.40,1.63,.65,.14]);
+      const jHind=deerJumpJoint(k,[.74,.35,-.65,-.48,.10]);
+      const jHindK=deerJumpJoint(k,[.25,.84,1.36,.98,.20]);
       this.deerJoints.front.forEach((v,i)=>{
-        v.hip.rotation.x=frontUpper+(i===0?-.08:.08)*Math.sin(angle);
-        v.knee.rotation.x=.18+.50*Math.max(0,Math.sin(angle+.55));
+        const gait=frontUpper+(i===0?-.08:.08)*Math.sin(angle);
+        v.hip.rotation.x=lerp(gait,jFront+(i===0?-.045:.045),w);
+        v.knee.rotation.x=lerp(.18+.50*Math.max(0,Math.sin(angle+.55)),jFrontK,w);
       });
       this.deerJoints.hind.forEach((v,i)=>{
-        v.hip.rotation.x=hindUpper+(i===0?.08:-.08)*Math.sin(angle);
-        v.knee.rotation.x=-.22-.68*Math.max(0,Math.sin(angle+2.25));
+        const gait=hindUpper+(i===0?.08:-.08)*Math.sin(angle);
+        v.hip.rotation.x=lerp(gait,jHind+(i===0?.05:-.05),w);
+        v.knee.rotation.x=lerp(.22+.68*Math.max(0,Math.sin(angle+2.25)),jHindK,w);
       });
-      this.deerFallback.rotation.x=.025*Math.sin(angle+.3);
-      this.deerFallback.scale.z=.68*(1+.035*Math.sin(angle-.25));
+      this.deerFallback.rotation.x=0;
+      this.deerFallback.scale.z=.68*(1+.025*Math.sin(angle-.25)*(1-w));
     }
-    if(this.deerMixer)this.deerMixer.update(dt);
-    // Zanikanie rozpoczyna się subtelnie jeszcze przed końcem trasy głównej.
-    // Nie dopuszczamy do nagłego wyłączenia widocznej sylwetki.
-    const fogStart=this.deerRunSeconds*.84;
-    const fogLength=this.deerDuration-fogStart;
-    this.currentDeerFade=Math.max(0,Math.min(1,(this.deerAge-fogStart)/fogLength));
-    this.deerShadowBaseOpacity=Math.max(0,.11-.06*height);
+    if(this.deerMixer){
+      // GLB z klipem chodu/kłusu: spowalniamy pracę nóg w fazie lotu.
+      // Wysokość i pochylenie są niezależne od animacji szkieletowej modelu.
+      this.deerAction?.setEffectiveTimeScale(1-.84*pose.weight);
+      this.deerMixer.update(dt);
+    }
+    this.currentDeerFade=pose.fade;
+    // Cień pozostaje na ziemi; nie unosi się wraz z modelem.
+    this.deerShadowBaseOpacity=Math.max(.023,.11-.051*Math.max(0,height));
     this.setDeerFogFade(this.currentDeerFade);
-    if(this.deerShadow)this.deerShadow.scale.set(.74+.22*height,1.3+.14*height,1);
-    if(p>=1){
-      // W tym momencie opacity = 0, więc ukrycie modelu jest niewidoczne.
+    if(this.deerShadow)this.deerShadow.scale.set(.74+.22*Math.max(0,height),1.3+.14*Math.max(0,height),1);
+    if(pose.p>=1){
       this.deer.visible=false;
       this.nextDeer=t+WILDLIFE.deerNextRange[0]+this.rng()*(WILDLIFE.deerNextRange[1]-WILDLIFE.deerNextRange[0]);
     }
@@ -2056,7 +2786,7 @@ AFRAME.registerComponent('polana-map',{
     this.isActive=false;this.toMap=false;this.animating=false;this.elapsed=0;this.duration=1050;
     // Yaw: obrót wokół użytkownika; pitch: pochylenie ujęcia; distance: odległość kamery.
     this.yaw=.69;this.pitch=1.04;this.distance=33;
-    this.minDistance=10;this.maxDistance=260;
+    this.minDistance=10;this.maxDistance=460;
     this.fogDefaultDensity=.012;this.fogFarDensity=.0020;
     this.fromPos=new T.Vector3();this.toPos=new T.Vector3();
     this.fromQuat=new T.Quaternion();this.toQuat=new T.Quaternion();
@@ -2176,7 +2906,8 @@ AFRAME.registerComponent('polana-map',{
     // Własna pozycja nadal pozostaje na ziemi, a oba tryby korzystają z tego samego rig.
     const u=clamp((this.distance-70)/95,0,1);
     const overviewBlend=u*u*(3-2*u);
-    this.focus.set(pos.x*(1-overviewBlend),.92,pos.z*(1-overviewBlend)-56*overviewBlend);
+    const b=WORLD_BOUNDS,cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;
+    this.focus.set(lerp(pos.x,cx,overviewBlend),.92,lerp(pos.z,cz,overviewBlend));
     const r=this.distance*Math.cos(this.pitch);
     this.desiredPos.set(this.focus.x+Math.sin(this.yaw)*r,.92+this.distance*Math.sin(this.pitch),this.focus.z+Math.cos(this.yaw)*r);
     this.matrix.lookAt(this.desiredPos,this.focus,this.up);
@@ -2196,7 +2927,10 @@ AFRAME.registerComponent('polana-map',{
     // Jednym przyciskiem obejmujemy wszystkie etapy i wyspy wraz z punktem startowym.
     // Wyższa kamera i środek obszaru pozostawiają zapas dla etykiet na obrzeżach.
     const aspect=this.scene.canvas?.clientWidth/Math.max(1,this.scene.canvas?.clientHeight||1)||1.7;
-    this.distance=clamp(188*Math.max(1,1.05/aspect),175,this.maxDistance);
+    const b=WORLD_BOUNDS,r=.5*Math.hypot(b.maxX-b.minX,b.maxZ-b.minZ);
+    const vertical=58*Math.PI/360,horizontal=Math.atan(Math.tan(vertical)*aspect);
+    // Wpisanie całego obrysu w kadr także po obrocie i na wąskim ekranie.
+    this.distance=clamp(r*1.10/Math.sin(Math.min(vertical,horizontal)),175,this.maxDistance);
     this.pitch=1.29;
     this.zoomLabel.textContent=Math.round(this.distance)+' m';
   },
@@ -2205,7 +2939,8 @@ AFRAME.registerComponent('polana-map',{
     if(!fog||typeof fog.density!=='number')return;
     const u=this.toMap?clamp((this.distance-43)/147,0,1):0;
     const t=u*u*(3-2*u);
-    const desired=this.fogDefaultDensity+(this.fogFarDensity-this.fogDefaultDensity)*t;
+    const far=this.fogFarDensity*Math.min(1,210/Math.max(210,this.distance));
+    const desired=this.fogDefaultDensity+(far-this.fogDefaultDensity)*t;
     fog.density+=(desired-fog.density)*(1-Math.exp(-dt*2.7));
   },
   move:function(x,z,dt,speedMultiplier=1){
@@ -2220,8 +2955,7 @@ AFRAME.registerComponent('polana-map',{
       .multiplyScalar(CONFIG.moveSpeed*dt*speedMultiplier);
     this.lastMoveDir.copy(this.step).normalize();
     this.rig.object3D.position.add(this.step);
-    this.rig.object3D.position.x=clamp(this.rig.object3D.position.x,-31,31);
-    this.rig.object3D.position.z=clamp(this.rig.object3D.position.z,-119,14);
+    clampToWorld(this.rig.object3D.position);
   },
   syncImmersiveMode:function(){
     const immersive=isImmersiveXR(this.scene);
@@ -2448,7 +3182,7 @@ AFRAME.registerComponent('walking-navigation',{
   this.forward.normalize();this.right.crossVectors(this.forward,this.up).normalize();
   this.step.copy(this.forward).multiplyScalar(z).addScaledVector(this.right,x).clampLength(0,1).multiplyScalar(CONFIG.moveSpeed*dt);
   this.rig.position.add(this.step);
-  this.rig.position.x=clamp(this.rig.position.x,-31,31);this.rig.position.z=clamp(this.rig.position.z,-119,14);
+  clampToWorld(this.rig.position);
  },
  remove:function(){removeEventListener('keydown',this.down);removeEventListener('keyup',this.keyUp);removeEventListener('blur',this.blur);
    for(const [b,start,stop] of this.onTouch){b.removeEventListener('pointerdown',start);b.removeEventListener('pointerup',stop);b.removeEventListener('pointercancel',stop);b.removeEventListener('lostpointercapture',stop);}}
@@ -2595,8 +3329,7 @@ AFRAME.registerComponent('desktop-gamepad',{
     const turbo=gamepadPressed(gp,7)?GAMEPAD.turboMultiplier:1; // R2 – nieco szybszy spacer
     this.step.copy(this.forward).multiplyScalar(z).addScaledVector(this.right,x).clampLength(0,1).multiplyScalar(CONFIG.moveSpeed*dt*turbo);
     this.rig.position.add(this.step);
-    this.rig.position.x=clamp(this.rig.position.x,-31,31);
-    this.rig.position.z=clamp(this.rig.position.z,-119,14);
+    clampToWorld(this.rig.position);
   },
   remove:function(){removeEventListener('gamepaddisconnected',this.onDisconnected);this.nav?.destroy();}
 });
@@ -2752,7 +3485,7 @@ document.addEventListener('keydown',e=>{
  <a-entity id="meadow" august-meadow></a-entity>
  <a-entity id="wildlife" meadow-wildlife></a-entity>
  <a-entity id="rig" position="0 0 10.3">
-   <a-camera id="camera" position="0 1.65 0" near="0.04" far="200" look-controls="pointerLockEnabled: false" wasd-controls="enabled: false"></a-camera>
+   <a-camera id="camera" position="0 1.65 0" near="0.04" far="780" look-controls="pointerLockEnabled: false" wasd-controls="enabled: false"></a-camera>
    <a-entity hand-controls="hand: left; handModelStyle: lowPoly; color: #88d6ff"></a-entity>
    <a-entity hand-controls="hand: right; handModelStyle: lowPoly; color: #d8b4ff"></a-entity>
  </a-entity>
